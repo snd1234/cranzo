@@ -32,7 +32,9 @@
                         <thead class="table-light">
                             <tr>
                                 <th width="5%">#</th>
+                                <th width="8%">Image</th>
                                 <th>Name</th>
+                                <th>Slug</th>
                                 <th>Category</th>
                                 <th width="10%">Status</th>
                                 <th width="15%">Created</th>
@@ -41,30 +43,37 @@
                         </thead>
                         <tbody>
                             @forelse($subcategories as $subcategory)
+                                @continue(blank(data_get($subcategory, 'id')))
                                 <tr>
                                     <td>{{ $loop->iteration }}</td>
-                                    <td><strong>{{ $subcategory['name'] }}</strong></td>
-                                    <td>{{ $subcategory['category']['name']}}</td>
                                     <td>
-                                        @if($subcategory['status'] == 1)
+                                        @if(!empty(data_get($subcategory, 'image')))
+                                            <img src="{{ asset(str_contains((string) data_get($subcategory, 'image'), '/') ? data_get($subcategory, 'image') : 'uploads/subcategories/'.data_get($subcategory, 'image')) }}" alt="" style="width:48px;height:48px;object-fit:cover;" class="rounded border">
+                                        @endif
+                                    </td>
+                                    <td><strong>{{ data_get($subcategory, 'name') }}</strong></td>
+                                    <td>{{ data_get($subcategory, 'slug', '') }}</td>
+                                    <td>{{ data_get($subcategory, 'category.name') ?: data_get($subcategory, 'Category.name', '—') }}</td>
+                                    <td>
+                                        @if((int) data_get($subcategory, 'status') === 1)
                                             <span class="badge bg-success">Active</span>
                                         @else
                                             <span class="badge bg-danger">Inactive</span>
                                         @endif
                                     </td>
-                                    <td>{{ date("M d, Y", strtotime($subcategory['created_at'])) }}</td>
+                                    <td>{{ data_get($subcategory, 'created_at') ? date('M d, Y', strtotime(data_get($subcategory, 'created_at'))) : '—' }}</td>
                                     <td>
-                                        <a href="{{ url('system-auth/update-sub-category/' . encrypt($subcategory['id'])) }}" class="btn btn-sm btn-outline-primary" title="Edit">
+                                        <a href="{{ url('system-auth/update-sub-category/' . encrypt(data_get($subcategory, 'id'))) }}" class="btn btn-sm btn-outline-primary" title="Edit">
                                             <i class="fas fa-edit"></i>
                                         </a>
-                                        <a href="{{ url('system-auth/delete-sub-category/'.encrypt($subcategory['id'])) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to delete this sub category?')" title="Delete">
+                                        <a href="{{ url('system-auth/delete-sub-category/'.encrypt(data_get($subcategory, 'id'))) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to delete this sub category?')" title="Delete">
                                             <i class="fas fa-trash"></i>
                                         </a>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="text-center py-4 text-muted">
+                                    <td colspan="8" class="text-center py-4 text-muted">
                                         <i class="fas fa-inbox me-2"></i>No sub categories found.
                                     </td>
                                 </tr>

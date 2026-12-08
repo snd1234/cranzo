@@ -1,45 +1,92 @@
 <?php
 
-
-
 namespace App\Http\Controllers;
 
-
-
-use App\Models\ProductCategory;
-
-use App\Models\Products;
-
-
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class BaseController extends Controller
-
 {
-
     public function __construct()
     {
-
-        // $categories =  ProductCategory::with([
-
-        //         'subcategories.products'
-
-        //     ])
-
-        //     ->where('status', 1)
-
-        //     ->orderBy('name')
-
-        //     ->get();
-
-
-
-        // $latestproducts = Products::select('id', 'title', 'slug')->where('status', 1)->orderBy('created_at', 'desc')->limit(6)->get();
-
-        // view()->share('headerCategories', $categories);
-
-        // view()->share('latestProducts', $latestproducts);
-
+        foreach (self::layoutData() as $key => $value) {
+            view()->share($key, $value);
+        }
     }
 
-}
+    public static function layoutData(): array
+    {
+        $categories = Schema::hasTable('category')
+            ? DB::table('category')
+                ->where('status', 1)
+                ->orderBy('name')
+                ->get()
+                ->map(function ($category) {
+                    $category->subcategories = Schema::hasTable('sub_category')
+                        ? DB::table('sub_category')
+                            ->where('category_id', $category->id)
+                            ->where('status', 1)
+                            ->orderBy('name')
+                            ->get()
+                        : collect();
 
+                    return $category;
+                })
+            : collect();
+
+        $latestProducts = Schema::hasTable('product')
+            ? DB::table('product')
+                ->where('status', 1)
+                ->orderByDesc('created_at')
+                ->limit(6)
+                ->get()
+            : collect();
+
+        if ($latestProducts->isNotEmpty()) {
+            self::attachImagesToProducts($latestProducts);
+        }
+
+        $cartCount = 0;
+        foreach (session('shop_cart', []) as $row) {
+            $cartCount += (int) ($row['qty'] ?? 0);
+        }
+
+        $footerPages = Schema::hasTable('cms_pages')
+            ? DB::table('cms_pages')
+                ->where('status', 1)
+                ->where('show_in_footer', 1)
+                ->orderBy('footer_order')
+                ->orderBy('id')
+                ->get()
+            : collect();
+
+        return [
+            'headerCategories' => $categories,
+            'latestProducts' => $latestProducts,
+            'cartCount' => $cartCount,
+            'wishlistCount' => WishlistController::countForView(),
+            'footerPages' => $footerPages,
+        ];
+    }
+
+    protected function attachProductImages(Collection $products): Collection
+    {
+        return self::attachImagesToProducts($products);
+    }
+
+    protected static function attachImagesToProducts(Collection $products): Collection
+    {
+        $ids = $products->pluck('id')->filter()->all();
+
+        $images = ($ids === [] || ! Schema::hasTable('product_images'))
+            ? collect()
+            : DB::table('product_images')->whereIn('product_id', $ids)->get()->groupBy('product_id');
+
+        foreach ($products as $product) {
+            $product->images = $images->get($product->id, collect());
+        }
+
+        return $products;
+    }
+}

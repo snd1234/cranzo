@@ -1,245 +1,99 @@
 @extends('layout.app')
+
 @section('content')
-
-
-    <!-- HERO -->
-    <section class="inner-banner relative">
-        <div class="h-72 lg:h-96 bg-cover bg-center" style="background-image: url('{{ asset('front/images/banner1.jpg') }}');">
-            <div class="h-full w-full bg-black/45 flex items-center">
-                <div class="max-w-7xl mx-auto px-6 text-center">
-                    <h2 >Get in Touch</h2>
-                    <p class="text-white/90 my-3 max-w-2xl">We’re here to assist with your inquiries, partnerships, or support needs.</p>
+@php
+    $supportEmail = config('mail.from.address');
+    $showEmail = is_string($supportEmail) && filter_var($supportEmail, FILTER_VALIDATE_EMAIL) && ! str_contains($supportEmail, 'example.');
+    $rawContent = (string) ($page->content ?? '');
+    $showCms = $rawContent !== '' && ! str_contains($rawContent, 'Owner confirmation needed') && ! str_contains($rawContent, 'Owner to confirm');
+@endphp
+<section class="catalogue-hero">
+    <div class="max-w-6xl mx-auto px-4 py-10">
+        <nav class="catalogue-crumb" aria-label="Breadcrumb">
+            <a href="{{ url('/') }}">Home</a>
+            <span>/</span>
+            <span>Contact Us</span>
+        </nav>
+        <p class="catalogue-kicker">Customer support</p>
+        <h1>{{ $page->title ?? 'Contact Us' }}</h1>
+        <p class="catalogue-lead">{{ $page->excerpt ?: 'Send a question about a product, an order, or a fitment.' }}</p>
+    </div>
+</section>
+<section class="contact-page">
+    <div class="max-w-6xl mx-auto px-4 py-8 grid lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
+        <div>
+            @if($showCms)
+                <div class="contact-card contact-copy mb-5">
+                    {!! \App\Support\HtmlCleaner::clean($rawContent) !!}
                 </div>
-            </div>
-        </div>
-    </section>
-
-    <section class="p-12">
-        <div class="grid md:grid-cols-2 gap-10">
-
-            <!-- Contact Details -->
-            <div>
-                <div class="page-heading relative mb-4">
-                    <span class="uppercase">Reach Out to Us</span>
+            @endif
+            @if(session('success'))
+                <p class="contact-success" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{ session('success') }}</p>
+            @endif
+            <form action="{{ route('contact.submit') }}" method="post" class="contact-card" id="contact-form">
+                @csrf
+                <h2><i class="fa-regular fa-paper-plane" aria-hidden="true"></i> Write to us</h2>
+                <label class="hidden" aria-hidden="true">Company website
+                    <input name="company_website" tabindex="-1" autocomplete="off">
+                </label>
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <label class="checkout-field">Name
+                        <span class="checkout-input"><i class="fa-regular fa-user" aria-hidden="true"></i><input name="full_name" value="{{ old('full_name') }}" required maxlength="255" autocomplete="name" placeholder="Your name"></span>
+                    </label>
+                    <label class="checkout-field">Email
+                        <span class="checkout-input"><i class="fa-regular fa-envelope" aria-hidden="true"></i><input type="email" name="email" value="{{ old('email') }}" required maxlength="255" autocomplete="email" placeholder="Email address"></span>
+                    </label>
+                    <label class="checkout-field">Phone
+                        <span class="checkout-input"><i class="fa-solid fa-phone" aria-hidden="true"></i><input name="phone" value="{{ old('phone') }}" required maxlength="20" autocomplete="tel" placeholder="Phone number"></span>
+                    </label>
+                    <label class="checkout-field">Subject
+                        <span class="checkout-input"><i class="fa-regular fa-comment" aria-hidden="true"></i><input name="subject" value="{{ old('subject') }}" maxlength="255" placeholder="What is this about?"></span>
+                    </label>
+                    <label class="checkout-field sm:col-span-2">Order ID <span class="text-stone-500 font-normal">(optional)</span>
+                        <span class="checkout-input"><i class="fa-solid fa-receipt" aria-hidden="true"></i><input name="order_number" value="{{ old('order_number') }}" maxlength="40" placeholder="If this is about an existing order"></span>
+                    </label>
+                    <label class="checkout-field sm:col-span-2">Message
+                        <span class="checkout-input checkout-input-area"><i class="fa-regular fa-message" aria-hidden="true"></i><textarea name="message" required maxlength="2000" placeholder="Tell us about the product, order, or fitment">{{ old('message') }}</textarea></span>
+                    </label>
                 </div>
-                <p class="text-gray-700 mb-4">
-                    Whether you have questions about our products, need technical support, or want to explore business
-                    collaborations — our team is ready to assist you.
-                </p>
-
-                <div class="mt-8 space-y-6">
-
-                    <!-- Address -->
-                    <div class="contact-info flex items-start gap-4 mb-4">
-                        <div class="bg-indigo-100 text-indigo-600 py-3 px-4 rounded-lg">
-                            <i class="fa-solid fa-location-dot"></i>
-                        </div>
-                        <div>
-                            <h4>Dubai (United Arab Emirates)</h4>
-                            <p class="text-gray-700 mb-4">
-                                10th Floor, Office No: 002, Reach Business Centre, Concord Tower, Media City, PO Box 122304, Dubai, United Arab Emirates
-                            </p>
-                            <div class="text-gray-700 flex items-center gap-3 mb-2"><i class="fa-solid fa-phone"></i><span>+971 4 234 5050</span></div>
-                            <div class="text-gray-700 flex items-center gap-3"><i class="fa-solid fa-envelope"></i><span>info@company.com</span></div>
-                        </div>
-                    </div>
-                     <!-- Address -->
-                     <div class="contact-info flex items-start gap-4 mb-4">
-                        <div class="bg-indigo-100 text-indigo-600 py-3 px-4 rounded-lg">
-                            <i class="fa-solid fa-location-dot"></i>
-                        </div>
-                        <div>
-                            <h4>Abu Dhabi (United Arab Emirates)</h4>
-                            <p class="text-gray-700 mb-4">Garden Tower, C-15, Khalifa Street PO Box 130395, Abu Dhabi, United Arab Emirates
-                            </p>
-                            <div class="text-gray-700 flex items-center gap-3 mb-2"><i class="fa-solid fa-phone"></i><span>+971 2 627 8772</span></div>
-                            <div class="text-gray-700 flex items-center gap-3"><i class="fa-solid fa-envelope"></i><span>info@company.com</span></div>
-                        </div>
-                    </div>
-                     <!-- Address -->
-                     <div class="contact-info flex items-start gap-4 mb-4">
-                        <div class="bg-indigo-100 text-indigo-600 py-3 px-4 rounded-lg">
-                            <i class="fa-solid fa-location-dot"></i>
-                        </div>
-                        <div>
-                            <h4>Riyadh (Saudi Arabia)</h4>
-                            <p class="text-gray-700 mb-3">
-                                Office No: 29, 3rd Floor, Building No 5 Al Bayt Project, Salahuddin Ayyubi Road, after Riyadh Air-Base roundabout, Sulaimanya, Riyadh P.O. Box 250310, Riyadh 11391, Kingdom of Saudi Arabia
-                            </p>
-                            <div class="text-gray-700 flex items-center gap-3 mb-2"><i class="fa-solid fa-phone"></i><span>+966 11 239 6161</span></div>
-                            <div class="text-gray-700 flex items-center gap-3"><i class="fa-solid fa-envelope"></i><span>info@company.com</span></div>
-                        </div>
-                    </div>
-                     <!-- Address -->
-                     <div class="contact-info flex items-start gap-4 mb-4">
-                        <div class="bg-indigo-100 text-indigo-600 py-3 px-4 rounded-lg">
-                            <i class="fa-solid fa-location-dot"></i>
-                        </div>
-                        <div>
-                            <h4>Jeddah (Saudi Arabia)</h4>
-                            <p class="text-gray-700 mb-4">
-                                Office No-1102, Al Andaluz Plaza, Near Eritrean Consulate, Sitteen Street, Mushrefah District, P.O.Box 110372, Jeddah 21361, Kingdom of Saudi Arabia
-                            </p>
-                            <div class="text-gray-700 flex items-center gap-3 mb-2"><i class="fa-solid fa-phone"></i><span>+966 12 286 9482</span></div>
-                            <div class="text-gray-700 flex items-center gap-3"><i class="fa-solid fa-envelope"></i><span>info@company.com</span></div>
-                        </div>
-                    </div>
-
-                    <!-- Address -->
-                     <div class="contact-info flex items-start gap-4 mb-4">
-                        <div class="bg-indigo-100 text-indigo-600 py-3 px-4 rounded-lg">
-                            <i class="fa-solid fa-location-dot"></i>
-                        </div>
-                        <div>
-                            <h4>India</h4>
-                            <p class="text-gray-700 mb-4">
-                               183/2, 3rd Floor, Union Bank Building, Bagaluru Cross, Katagenhalli Post, Yelahanka 560 063
-                            </p>
-                            <div class="text-gray-700 flex items-center gap-3 mb-2"><i class="fa-solid fa-phone"></i><span>+91 80 29721188 / +91 80 29721189</span></div>
-                            <div class="text-gray-700 flex items-center gap-3"><i class="fa-solid fa-envelope"></i><span>info@company.com</span></div>
-                        </div>
-                    </div>
-                   
-
-                </div>
+                @if($errors->any())
+                    <div class="contact-errors" role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>
+                @endif
+                <button class="checkout-place" type="submit">Send message</button>
+            </form>
+        </div>
+        <aside class="grid gap-4">
+            @if($showEmail)
+                <a class="contact-aside" href="mailto:{{ $supportEmail }}">
+                    <span class="contact-icon"><i class="fa-regular fa-envelope" aria-hidden="true"></i></span>
+                    <span>
+                        <strong>Email</strong>
+                        <span>{{ $supportEmail }}</span>
+                    </span>
+                </a>
+            @endif
+            <div class="contact-aside">
+                <span class="contact-icon"><i class="fa-solid fa-box-open" aria-hidden="true"></i></span>
+                <span>
+                    <strong>Products</strong>
+                    <span>Ask about a cover, mat, or other catalogue item.</span>
+                </span>
             </div>
-
-            <!-- Contact Form -->
-            <div class="bg-white shadow rounded-xl p-8">
-                <h3 class="text-2xl font-bold mb-6">Send Us a Message</h3>
-                <form class="space-y-6" name="contactUsForm" id="contactUsForm" enctype="multipart/form-data">
-                    @csrf
-                    <div id="responseMessage" class="hidden">
-                        <div id="successMessage" class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative hidden" role="alert">
-                            <strong class="font-bold">Success!</strong>
-                            <span class="block sm:inline" id="successText"></span>
-                        </div>
-                        <div id="errorMessage" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative hidden" role="alert">
-                            <strong class="font-bold">Error!</strong>
-                            <span class="block sm:inline" id="errorText"></span>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label>Full Name <span class="text-red-500 text-xl ms-1">*</span></label>
-                        <input type="text" name="full_name" id="full_name" class="w-full mt-1 p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                    </div>
-
-                    <div class="form-group">
-                        <label>Email Address <span class="text-red-500 text-xl ms-1">*</span></label>
-                        <input type="email" name="email" id="email" class="w-full mt-1 p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                    </div>
-
-                    <div class="form-group">
-                        <label>Phone Number <span class="text-red-500 text-xl ms-1">*</span></label>
-                        <input type="text" name="phone" id="phone" class="w-full mt-1 p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                    </div>
-
-                    <div class="form-group">
-                        <label>Your Message</label>
-                        <textarea name="message" id="message" class="w-full mt-1 p-3 rounded-lg border border-gray-300 h-32 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
-                    </div>
-                    <div class="text-end">
-                        <button type="submit" class="btn uppercase"> Submit Message </button>
-                    </div>
-                </form>
+            <div class="contact-aside">
+                <span class="contact-icon"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span>
+                <span>
+                    <strong>Orders</strong>
+                    <span>Include your order number if you already placed one.</span>
+                </span>
             </div>
-
-        </div>
-    </section>
-
-    <!-- ===== MAP SECTION ===== -->
-    <section class="bg-white p-12">
-        <div class="page-heading relative mb-4">
-            <span class="uppercase bg-white">Find Us on the Map</span>
-        </div>
-        <div class="h-[340px] w-full  rounded-xl overflow-hidden shadow">
-            <iframe
-            src="https://www.google.com/maps?q=25.287571,55.368733&z=16&output=embed"
-            width="100%" height="100%"  style="border:0;"
-            allowfullscreen=""
-            loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade">
-        </iframe>
-            <!-- <iframe
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3502.1598209348782!2d77.22343737530115!3d28.625005575656497!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x390cfd35aa1db9ef%3A0xa01bbf7c8b1a1bc!2sConnaught%20Place%2C%20New%20Delhi%2C%20Delhi%20110001!5e0!3m2!1sen!2sin!4v1709988430000"
-                width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy"></iframe> -->
-        </div>
-    </section>
+            <div class="contact-aside">
+                <span class="contact-icon"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i></span>
+                <span>
+                    <strong>Fitment</strong>
+                    <span>Tell us the vehicle so we can check the listing.</span>
+                </span>
+            </div>
+        </aside>
+    </div>
+</section>
 @endsection
-<script src="{{asset('front/js/jquery.min.js')}}"></script>
-<script>
-$(document).ready(function() {
-    $('#contactUsForm').on('submit', function(e) {
-        e.preventDefault();
-        // Form validation
-        var fullName = $('#full_name').val().trim();
-        var email = $('#email').val().trim();
-        var phone = $('#phone').val().trim();
-        var message = $('#message').val().trim();
-
-        if (fullName === '') {
-            $('#responseMessage').removeClass('hidden');
-            $('#errorMessage').removeClass('hidden');
-            $('#errorText').text('Full Name is required.');
-            return false;
-        }
-
-        if (email === '') {
-            $('#responseMessage').removeClass('hidden');
-            $('#errorMessage').removeClass('hidden');
-            $('#errorText').text('Email Address is required.');
-            return false;
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            $('#responseMessage').removeClass('hidden');
-            $('#errorMessage').removeClass('hidden');
-            $('#errorText').text('Please enter a valid Email Address.');
-            return false;
-        }
-        if (phone !== '' && !/^\d{10}$/.test(phone)) {
-            $('#responseMessage').removeClass('hidden');
-            $('#errorMessage').removeClass('hidden');
-            $('#errorText').text('Please enter a valid 10-digit Phone Number.');
-            return false;
-        }
-        var formData = $(this).serialize();
-        $.ajax({
-            url: '{{ url("ajax/contact-us") }}',
-            type: 'POST',
-            data: formData,
-            success: function(response) 
-            {
-                if(response.status === 'success')
-                {
-                    $('#responseMessage').removeClass('hidden');
-                    $('#successMessage').removeClass('hidden');
-                    $('#successText').text(response.message);
-                    setTimeout(function() {
-                        $('#responseMessage').addClass('hidden');
-                        $('#successMessage').addClass('hidden');
-                    }, 5000);
-                    $('#contactUsForm')[0].reset();
-                }
-                else{
-                    $('#responseMessage').removeClass('hidden');
-                    $('#errorMessage').removeClass('hidden');
-                    $('#errorText').text(response.message);
-                    setTimeout(function() {
-                        $('#responseMessage').addClass('hidden');
-                        $('#errorMessage').addClass('hidden');
-                    }, 5000);
-                } 
-            },
-            error: function(xhr, status, error) {
-                $('#responseMessage').removeClass('hidden');
-                $('#errorMessage').removeClass('hidden');
-                $('#errorText').text('An error occurred. Please try again.');
-                setTimeout(function() {
-                    $('#responseMessage').addClass('hidden');
-                    $('#errorMessage').addClass('hidden');
-                }, 5000);
-
-            }
-        });
-    });
-});
-</script>

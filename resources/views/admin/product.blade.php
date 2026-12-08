@@ -42,25 +42,29 @@
                         </thead>
                         <tbody>
                             @forelse($products as $product)
+                                @continue(blank(data_get($product, 'id')))
                                 <tr>
                                     <td>{{ $loop->iteration }}</td>
-                                    <td><strong>{{ $product['product_title'] }}</strong></td>
-                                    <td>{{ $product['category']['name'] }}</td>
-                                    <td>{{ $product['sub_category']['name'] }}</td>
-                                    <td>₹{{ number_format($product['actual_price'], 2) }}</td>
+                                    <td><strong>{{ data_get($product, 'product_title') }}</strong></td>
+                                    <td>{{ data_get($product, 'category.name') ?: data_get($product, 'Category.name', '—') }}</td>
+                                    <td>{{ data_get($product, 'sub_category.name') ?: data_get($product, 'SubCategory.name', '—') }}</td>
+                                    <td>₹{{ number_format((float) data_get($product, 'actual_price', 0), 2) }}</td>
                                     <td>
-                                        @if($product['status'] == 1)
+                                        @if((int) data_get($product, 'status') === 1)
                                             <span class="badge bg-success">Active</span>
                                         @else
                                             <span class="badge bg-danger">Inactive</span>
                                         @endif
                                     </td>
-                                    <td>{{ date("M d, Y", strtotime($product['created_at'])) }}</td>
+                                    <td>{{ data_get($product, 'created_at') ? date('M d, Y', strtotime(data_get($product, 'created_at'))) : '—' }}</td>
                                     <td>
-                                        <a href="{{ url('system-auth/update-product/'.$product['id']) }}" class="btn btn-sm btn-outline-primary" title="Edit">
+                                        <a href="{{ route('product.view', data_get($product, 'id')) }}" class="btn btn-sm btn-outline-secondary" title="View">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a href="{{ url('system-auth/update-product/'.data_get($product, 'id')) }}" class="btn btn-sm btn-outline-primary" title="Edit">
                                             <i class="fas fa-edit"></i>
                                         </a>
-                                        <a href="{{ url('system-auth/delete-product/'.$product['id']) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to delete this product?')" title="Delete">
+                                        <a href="{{ url('system-auth/delete-product/'.data_get($product, 'id')) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to delete this product?')" title="Delete">
                                             <i class="fas fa-trash"></i>
                                         </a>
                                     </td>

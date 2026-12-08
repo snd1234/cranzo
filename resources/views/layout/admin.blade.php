@@ -77,10 +77,6 @@
                                 <a class="nav-link @if(request()->is('system-auth/products')) active @endif" href="{{ url('/system-auth/products') }}">Product List</a>
                             </nav>
                         </div>
-                        <a class="nav-link @if(request()->is('system-auth/colors*')) active @endif" href="{{ url('system-auth/colors') }}">
-                            <div class="sb-nav-link-icon"><i class="fas fa-palette"></i></div>
-                            Colors
-                        </a>
                         <a class="nav-link collapsed @if(request()->is('system-auth/orders*')) active @endif" href="#" data-bs-toggle="collapse" data-bs-target="#collapseOrders" aria-expanded="@if(request()->is('system-auth/orders*')) true @else false @endif" aria-controls="collapseOrders">
                             <div class="sb-nav-link-icon"><i class="fa fa-shopping-cart"></i></div>
                             Order Management
@@ -88,7 +84,41 @@
                         </a>
                         <div class="collapse @if(request()->is('system-auth/orders*')) show @endif" id="collapseOrders" aria-labelledby="headingOne" data-bs-parent="#sidenavAccordion">
                             <nav class="sb-sidenav-menu-nested nav">
-                                <a class="nav-link @if(request()->is('system-auth/orders')) active @endif" href="{{ url('/system-auth/orders') }}">Order List</a>
+                                @if(\App\Support\Staff::allows('orders'))<a class="nav-link" href="{{ route('order.index') }}">Order List</a><a class="nav-link" href="{{ route('returns.index') }}">Returns</a>@endif
+                                @if(\App\Support\Staff::allows('reports'))<a class="nav-link" href="{{ route('reports.index') }}">Reports</a>@endif
+                                @if(\App\Support\Staff::allows('stock'))<a class="nav-link" href="{{ route('stock.index') }}">Stock</a><a class="nav-link" href="{{ route('carts.abandoned') }}">Abandoned carts</a>@endif
+                                @if(\App\Support\Staff::allows('support'))<a class="nav-link" href="{{ route('messages.index') }}">Messages</a><a class="nav-link" href="{{ route('reviews.index') }}">Reviews</a>@endif
+                                @if(\App\Support\Staff::allows('marketing'))<a class="nav-link" href="{{ route('coupons.index') }}">Coupons</a>@endif
+                            </nav>
+                        </div>
+                        @php
+                            $websiteOpen = request()->is('system-auth/*banner*') || request()->is('system-auth/cms-pages*') || request()->is('system-auth/faqs*') || request()->is('system-auth/gst');
+                            $marketingOpen = request()->is('system-auth/newsletter*');
+                        @endphp
+                        <a class="nav-link collapsed @if($websiteOpen) active @endif" href="#" data-bs-toggle="collapse" data-bs-target="#collapseWebsite" aria-expanded="@if($websiteOpen) true @else false @endif" aria-controls="collapseWebsite">
+                            <div class="sb-nav-link-icon"><i class="fas fa-image"></i></div>
+                            Website Management
+                            <div class="sb-sidenav-collapse-arrow"><i class="fas fa-angle-down"></i></div>
+                        </a>
+                        <div class="collapse @if($websiteOpen) show @endif" id="collapseWebsite" data-bs-parent="#sidenavAccordion">
+                            <nav class="sb-sidenav-menu-nested nav">
+                                <a class="nav-link @if(request()->is('system-auth/*banner*')) active @endif" href="{{ route('banners.index') }}">Banner Management</a>
+                                <a class="nav-link @if(request()->is('system-auth/cms-pages*')) active @endif" href="{{ route('cms.index') }}">CMS Pages</a>
+                                <a class="nav-link @if(request()->is('system-auth/faqs*')) active @endif" href="{{ route('faqs.index') }}">FAQ</a>
+                                @if(in_array((int) (auth('admin')->user()->role ?? 1), [1, 2], true))
+                                    <a class="nav-link @if(request()->is('system-auth/gst')) active @endif" href="{{ route('gst.index') }}">GST</a>
+                                @endif
+                            </nav>
+                        </div>
+                        <a class="nav-link collapsed @if($marketingOpen) active @endif" href="#" data-bs-toggle="collapse" data-bs-target="#collapseMarketing" aria-expanded="@if($marketingOpen) true @else false @endif" aria-controls="collapseMarketing">
+                            <div class="sb-nav-link-icon"><i class="fas fa-envelope"></i></div>
+                            Marketing
+                            <div class="sb-sidenav-collapse-arrow"><i class="fas fa-angle-down"></i></div>
+                        </a>
+                        <div class="collapse @if($marketingOpen) show @endif" id="collapseMarketing" data-bs-parent="#sidenavAccordion">
+                            <nav class="sb-sidenav-menu-nested nav">
+                                <a class="nav-link @if(request()->is('system-auth/newsletter-subscribers*')) active @endif" href="{{ route('newsletter.index') }}">Newsletter Subscribers</a>
+                                <a class="nav-link @if(request()->is('system-auth/newsletter-campaigns*')) active @endif" href="{{ route('newsletter.campaigns') }}">Newsletter Campaigns</a>
                             </nav>
                         </div>
                     </div>

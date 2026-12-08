@@ -1,382 +1,147 @@
 @extends('layout.app')
+
 @section('content')
-<!-- Slider main container -->
-    <div class="homeSwiper swiper w-full">
-        <div class="slider-overlay"></div>
-        <!-- Additional required wrapper -->
-        <div class="swiper-wrapper">
-
-            <div class="swiper-slide">
-                <img src="{{ asset('front/images/banner.jpg') }}" alt="">
-                <div class="slide-content">
-                    <h2>Beautiful Nature</h2>
-                    <p>Experience the calm and beauty of green mountains, fresh air, and peaceful surroundings.</p>
-                    <button class="btn-hover color-1">Read More</button>
+@if($banners->isNotEmpty())
+<section class="relative bg-slate-950 overflow-hidden" data-banner-slider>
+    @foreach($banners as $banner)
+        <article class="banner-slide {{ $loop->first ? '' : 'hidden' }}" data-slide>
+            <picture>
+                @if($banner->mobile_image)
+                    <source media="(max-width: 767px)" srcset="{{ $banner->imageUrl($banner->mobile_image) }}">
+                @endif
+                <img src="{{ $banner->imageUrl($banner->desktop_image) }}" alt="{{ $banner->title ?: 'Cranzo banner' }}" class="w-full h-[280px] sm:h-[380px] object-cover object-center" @if($loop->first) fetchpriority="high" @else loading="lazy" @endif>
+            </picture>
+            @if($banner->title || $banner->subtitle || $banner->description || ($banner->button_text && $banner->button_url))
+                <div class="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-transparent flex items-center">
+                    <div class="px-6 sm:px-16 max-w-xl text-white">
+                        @if($banner->subtitle)<p class="text-sm uppercase tracking-wide text-amber-300">{{ $banner->subtitle }}</p>@endif
+                        @if($banner->title)<h2 class="text-3xl sm:text-5xl font-semibold mt-1">{{ $banner->title }}</h2>@endif
+                        @if($banner->description)<p class="mt-3 text-sm sm:text-base text-stone-100 max-w-lg">{{ $banner->description }}</p>@endif
+                        @if($banner->button_text && $banner->button_url)
+                            <a href="{{ $banner->button_url }}" class="inline-flex mt-5 bg-amber-500 text-stone-950 rounded-full px-5 py-2.5 font-medium">{{ $banner->button_text }}</a>
+                        @endif
+                    </div>
                 </div>
-            </div>
-
-
-            <div class="swiper-slide">
-                <img src="{{ asset('front/images/banner.jpg') }}" alt="">
-                <div class="slide-content">
-                    <h2>City Lights</h2>
-                    <p>Discover the vibrant nightlife and sparkling skyline of modern metropolitan cities.</p>
-                    <button class="btn-hover color-1">Read More</button>
-                </div>
-            </div>
-
+            @endif
+        </article>
+    @endforeach
+    @if($banners->count() > 1)
+        <button type="button" class="absolute left-3 top-1/2 -translate-y-1/2 bg-white/90 text-slate-900 rounded-full w-10 h-10" data-banner-prev aria-label="Previous banner">‹</button>
+        <button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 bg-white/90 text-slate-900 rounded-full w-10 h-10" data-banner-next aria-label="Next banner">›</button>
+        <div class="absolute bottom-3 left-0 right-0 flex justify-center gap-2">
+            @foreach($banners as $banner)
+                <button type="button" class="w-2.5 h-2.5 rounded-full {{ $loop->first ? 'bg-white' : 'bg-white/50' }}" data-banner-dot="{{ $loop->index }}" aria-label="Show banner {{ $loop->iteration }}"></button>
+            @endforeach
         </div>
-        <!-- If we need pagination -->
-        <div class="swiper-pagination"></div>
-    </div>
-
-    <!-- Upcoming Events + News -->
-
-    <div class="p-12 grid md:grid-cols-3 gap-8">
-        <div class="md:col-span-1">
-            <div class="mb-6">
-                <div class="page-heading relative mb-4">
-                    <span class="uppercase">upcoming Events</span>
-                </div>
-                <div class="space-y-8">
-                    <?php foreach($events as $event){ ?>
-                    <div class="card p-8 bg-white rounded-lg shadow hover:shadow-lg transition duration-300">
-                        <div class="h-[180px] w-full bg-gray-200 mb-3 rounded-lg overflow-hidden">
-                            <figure>
-                                <img src="{{ asset(config('uploads.path') . $event->image) }}" class="w-full object-cover">
-                            </figure>
-                        </div>
-
-                        <div class="date text-gray-600 flex items-center gap-2 mb-4">
-                            <i class="fa-regular fa-calendar-days"></i>
-                            <span>{{ \Carbon\Carbon::parse($event->created_at)->format('jS F Y') }}</span>
-                        </div>
-                        <h3 class="mb-2">{{ strlen($event->title) > 66 ? substr($event->title, 0, 66) . '...' : $event->title }}</h3>
-                        <p class="text-gray-700">{{ \Illuminate\Support\Str::words($event->short_description, 25, '...') }}</p>
-                        <a href="{{ url('/blog/' . $event->slug) }}" class="flex items-center gap-4 mt-4 inline-block  ">Learn
-                            More
-                            <i class="fa-solid fa-arrow-right"></i></a>
-                    </div>
-                    <?php } ?>
-                   
-                </div>
-            </div>
-
-
-        </div>
-        <div class="md:col-span-2">
-            <div class="mb-6">
-                <div class="page-heading relative mb-4">
-                    <span class="uppercase">latest news</span>
-                </div>
-                <div class="space-y-6">
-                    <?php foreach($latestnews as $news){ ?>
-                    <div class="card p-8 bg-white rounded-lg shadow hover:shadow-lg transition duration-300">
-                        <div class="flex flex-col sm:flex-row items-start gap-4">
-                            <!-- Image -->
-                            <div
-                                class="w-full sm:w-[270px] h-[200px] bg-gray-200 rounded-lg overflow-hidden flex-shrink-0">
-                                <figure>
-                                    <img src="{{ asset(config('uploads.path') .  $news->image)}}" alt="Event Image"
-                                        class="w-full h-full object-cover">
-                                </figure>
-
-                            </div>
-
-                            <!-- Content -->
-                            <div class="flex-1">
-                                <!-- Date -->
-                                <div class="date text-gray-600 flex items-center gap-2 mb-2">
-                                    <i class="fa-regular fa-calendar-days"></i>
-                                    <span>{{ \Carbon\Carbon::parse($news->created_at)->format('jS F Y') }}</span>
-                                </div>
-                                <!-- Title -->
-                                <h3 class="mb-2">{{ strlen($news->title) > 66 ? substr($news->title, 0, 66) . '...' : $news->title }}</h3>
-
-                                <!-- Description -->
-                                <p class="text-gray-700 mb-4">
-                                    {{ \Illuminate\Support\Str::words($news->short_description, 30, '...') }}
-                                </p>
-                               
-                                <!-- Learn More Link -->
-                                <a href="{{ url('/news/' . $news->slug) }}" class="flex items-center gap-2 inline-block  ">
-                                    Learn More
-                                    <i class="fa-solid fa-arrow-right"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    <?php } ?>
-
-                </div>
-            </div>
-
-        </div>
-    </div>
-
-    <div class="p-12">
-        <div class="mb-6">
-            <div class="page-heading relative mb-4">
-                <span class="uppercase">Latest Webinars</span>
-            </div>
-            <div class="grid md:grid-cols-3 gap-8">
-                <?php foreach($webinar as $web){ ?>
-                <div class="card p-8 bg-white rounded-lg shadow hover:shadow-lg transition duration-300">
-                    <div class="h-40 w-full bg-gray-200 mb-3 rounded-lg overflow-hidden">
-                        <figure>
-                            <img src="{{ asset(config('uploads.path') .  $web->image) }}" class="w-full object-cover">
-                        </figure>
-
-                    </div>
-                    <div class="date text-gray-600 flex items-center gap-2 mb-4">
-                        <i class="fa-regular fa-calendar-days"></i>
-                        <span>{{ \Carbon\Carbon::parse($web->created_at)->format('jS F Y') }}</span>
-                    </div>
-                    <h3 class="mb-2">{{ strlen($web->title) > 66 ? substr($web->title, 0, 66) . '...' : $web->title }}</h3>
-                    <p class="text-gray-600">{{ \Illuminate\Support\Str::words($web->short_description, 23, '...') }}</p>
-                    <a href="{{ url('/blog/' . $web->slug) }}" class="flex items-center gap-4 mt-4 inline-block  ">Learn
-                        More
-                        <i class="fa-solid fa-arrow-right"></i></a>
-                </div>
-                <?php } ?>
-            </div>
-        </div>
-
-        <div class="mb-6">
-            <div class="page-heading relative mb-4">
-                <span class="uppercase">Latest blogs</span>
-            </div>
-            <div class="grid md:grid-cols-3 gap-8">
-                <?php 
-                //echo "<pre>";
-                foreach($blogs as $blog){ 
-                    //echo $blog->title;die;
-                ?>
-                <div class="card p-8 bg-white rounded-lg shadow hover:shadow-lg transition duration-300">
-                    <div class="h-60 w-full bg-gray-200 mb-3 rounded-lg overflow-hidden">
-                        <figure>
-                            <img src="{{ asset(config('uploads.path') .  $blog->image) }}" class="w-full object-cover">
-                        </figure>
-                    </div>
-                    <div class="date text-gray-600 flex items-center gap-2 mb-4">
-                        <i class="fa-regular fa-calendar-days"></i>
-                        <span>{{ \Carbon\Carbon::parse($blog->created_at)->format('jS F Y') }}</span>
-                    </div>
-                    <h3 class="mb-2">{{ strlen($blog->title) > 66 ? substr($blog->title, 0, 66) . '...' : $blog->title }}</h3>
-                    <p class="text-gray-600">{{ \Illuminate\Support\Str::words($blog->short_description, 23, '...') }}</p>
-                    <a href="{{ url('/blog/' . $blog->slug) }}" class="flex items-center gap-4 mt-4 inline-block  ">Learn
-                        More
-                        <i class="fa-solid fa-arrow-right"></i></a>
-                </div>
-                <?php } ?>
-                <!-- <div class="card p-8 bg-white rounded-lg shadow hover:shadow-lg transition duration-300">
-                    <div class="h-60 w-full bg-gray-200 mb-3 rounded-lg overflow-hidden">
-                        <figure>
-                            <img src="{{ asset('front/images/two.jpg') }}" class="w-full object-cover">
-                        </figure>
-                    </div>
-
-                    <div class="date text-gray-600 flex items-center gap-2 mb-4">
-                        <i class="fa-regular fa-calendar-days"></i>
-                        <span>30th September</span>
-                    </div>
-                    <h3 class="mb-2">Lorem Ipsum Dolor Sit Amet Consectetur</h3>
-                    <p class="text-gray-600">Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod
-                        tempor incididunt ut labore.</p>
-                    <a href="#" class="flex items-center gap-4 mt-4 inline-block  ">Learn
-                        More
-                        <i class="fa-solid fa-arrow-right"></i></a>
-                </div> -->
-                <!-- <div class="card p-8 bg-white rounded-lg shadow hover:shadow-lg transition duration-300">
-                    <div class="h-60 w-full bg-gray-200 mb-3 rounded-lg overflow-hidden">
-                        <figure>
-                            <img src="{{ asset('front/images/two.jpg') }}" class="w-full object-cover">
-                        </figure>
-                    </div>
-
-                    <div class="date text-gray-600 flex items-center gap-2 mb-4">
-                        <i class="fa-regular fa-calendar-days"></i>
-                        <span>30th September</span>
-                    </div>
-                    <h3 class="mb-2">Lorem Ipsum Dolor Sit Amet Consectetur</h3>
-                    <p class="text-gray-600">Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod
-                        tempor incididunt ut labore.</p>
-                    <a href="#" class="flex items-center gap-4 mt-4 inline-block  ">Learn
-                        More
-                        <i class="fa-solid fa-arrow-right"></i></a>
-                </div> -->
-            </div>
-
-        </div>
-    </div>
-
-    <!-- Latest Webinars + Blogs -->
-
-    <div class="p-12 bg-white">
-        <div class="page-heading relative mb-4">
-            <span class="bg-white uppercase">Our solutions</span>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <?php foreach($categories as $category){ ?>
-            <div class="card p-8 bg-gray-100 rounded-lg shadow hover:shadow-lg transition duration-300">
-                <div class="h-60 w-full bg-white mb-3 rounded-lg overflow-hidden">
-                    <figure>
-                        <img src="{{ asset(config('uploads.path') .  $category->image_path) }}" class="w-full object-cover">
-                    </figure>
-                </div>
-
-                <h3 class="mb-2">{{ $category->name }}</h3>
-                <p class="text-gray-600">{{ strlen($category->description) > 90 ? substr($category->description, 0, 90) . '...' : $category->description }}</p>
-                <a href="{{ url('/our-solutions/' . $category->slug ) }}" class="flex items-center gap-4 mt-4 inline-block  ">Learn More
-                    <i class="fa-solid fa-arrow-right"></i></a>
-            </div>
-            <?php } ?> 
-
-            <!-- <div class="card p-8 bg-gray-100 rounded-lg shadow hover:shadow-lg transition duration-300">
-                <div class="h-60 w-full bg-white mb-3 rounded-lg overflow-hidden">
-                    <figure>
-                        <img src="{{ asset('front/images/one.jpg') }}" class="w-full object-cover">
-                    </figure>
-                </div>
-
-                <h3 class="mb-2">Equipment</h3>
-                <p class="text-gray-600">Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod
-                    tempor incididunt ut labore.</p>
-                <a href="{{ url('/our-solution-detail') }}" class="flex items-center gap-4 mt-4 inline-block  ">Learn
-                    More
-                    <i class="fa-solid fa-arrow-right"></i></a>
-            </div>
-            <div class="card p-8 bg-gray-100 rounded-lg shadow hover:shadow-lg transition duration-300">
-                <div class="h-60 w-full bg-white mb-3 rounded-lg overflow-hidden">
-                    <figure>
-                        <img src="{{ asset('front/images/one.jpg') }}" class="w-full object-cover">
-                    </figure>
-                </div>
-
-                <h3 class="mb-2">Consumables</h3>
-                <p class="text-gray-600">Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod
-                    tempor incididunt ut labore.</p>
-                <a href="{{ url('/our-solution-detail') }}" class="flex items-center gap-4 mt-4 inline-block  ">Learn
-                    More
-                    <i class="fa-solid fa-arrow-right"></i></a>
-            </div>
-            <div class="card p-8 bg-gray-100 rounded-lg shadow hover:shadow-lg transition duration-300">
-                <div class="h-60 w-full bg-white mb-3 rounded-lg overflow-hidden">
-                    <img src="{{ asset('front/images/one.jpg') }}" class="w-full object-cover">
-                </div>
-
-                <h3 class="mb-2">Services</h3>
-                <p class="text-gray-600">Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod
-                    tempor incididunt ut labore.</p>
-                <a href="{{ url('/our-solution-detail') }} " class="flex items-center gap-4 mt-4 inline-block  ">Learn
-                    More
-                    <i class="fa-solid fa-arrow-right"></i></a>
-            </div> -->
-
-        </div>
-
-    </div>
-
-    <div class="Newsletter p-12">
-        <div class="page-heading relative mb-4">
-            <span class="uppercase">Subscribe to our Newsletter</span>
-        </div>
-        <p class="text-gray-800 mb-8">
-            Stay updated with the latest news, events, and exclusive offers delivered right to your inbox.
-        </p>
-        <form name="newsletterForm" id="newsletterForm" enctype="multipart/form-data">
-        @csrf
-            <div class="p-8 bg-white shadow rounded-xl">
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                    <div class="form-group">
-                        <label class="form-label">Full Name <span class="text-red-500 text-xl ms-1">*</span></label>
-                        <input type="text" name="full_name" id="full_name" placeholder="Full Name" class="form-input" required="" >
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Email Id</label>
-                        <input type="email" name="email" id="email" placeholder="Email Id"
-                            class="form-input"
-                            required="">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Contact Number</label>
-                        <input type="text" name="contact_number" id="contact_number" placeholder="Contact Number"
-                            class="form-input"
-                            required="">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Organisantion / Insttitue </label>
-                        <input type="text"  name="organisantion" id="organisantion"  placeholder="Org/Inst"
-                            class="form-input">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Country</label>
-                        <select name="country" id="country" class="form-input select2" required="">
-                            <option value="" selected>Select Country</option>
-                            @foreach($countries as $code => $name)
-                                <option value="{{ $code }}">{{ $name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label">State</label>
-                        <input name="state" id="state" type="text" placeholder="State or Province"
-                            class="form-input">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">City</label>
-                        <input name="city" id="city" type="text" placeholder="City"
-                            class="form-input">
-                    </div>
-                    
-                    <div class="form-group">
-                        <label class="form-label">Remarks</label>
-                        <textarea id="remarks" placeholder="Remarks" class="form-input" rows="2"></textarea>
-                    </div>
-                    <div class="form-group text-end col-span-4">
-                        <button type="submit" class="btn-hover color-1">
-                            Subscribe
-                        </button>
-                    </div>
-
-                </div>
-            </div>
-        </form>
-
-    </div>
-@endsection
-<!-- 
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script> -->
-<script src="{{asset('front/js/jquery.min.js')}}"></script>
+    @endif
+</section>
 <script>
-    $(document).ready(function() {
-        $('#newsletterForm').on('submit', function(e) {
-            e.preventDefault();
-            var formData = $(this).serialize();
-            $.ajax({
-                url: '{{ url("ajax/subscribe-newsletter") }}',
-                type: 'POST',
-                data: formData,
-                success: function(response) 
-                {
-                    if(response.status === 'success')
-                    {
-                       // alert('Thank you for subscribing to our newsletter!');
-                        $('#newsletterForm')[0].reset();
-                        $('#country').val(null).trigger('change');
-                    }
-                    // else{
-                    //     alert('You are already subscribed to our newsletter.') 
-                    // } 
-                     alert(response.message);
-                    
-                   
-                },
-                error: function(xhr, status, error) {
-                    alert('An error occurred. Please try again.');
-                }
-            });
+document.addEventListener('DOMContentLoaded', function () {
+    const root = document.querySelector('[data-banner-slider]');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    const slides = Array.from(root.querySelectorAll('[data-slide]'));
+    if (slides.length < 2) return;
+    const dots = Array.from(root.querySelectorAll('[data-banner-dot]'));
+    let index = 0;
+    let timer;
+    const show = function (next) {
+        index = (next + slides.length) % slides.length;
+        slides.forEach((slide, slideIndex) => slide.classList.toggle('hidden', slideIndex !== index));
+        dots.forEach((dot, dotIndex) => {
+            dot.classList.toggle('bg-white', dotIndex === index);
+            dot.classList.toggle('bg-white/50', dotIndex !== index);
         });
+    };
+    const start = function () { timer = setInterval(() => show(index + 1), 5000); };
+    const stop = function () { clearInterval(timer); };
+    root.querySelector('[data-banner-prev]').addEventListener('click', () => show(index - 1));
+    root.querySelector('[data-banner-next]').addEventListener('click', () => show(index + 1));
+    dots.forEach(dot => dot.addEventListener('click', () => show(Number(dot.dataset.bannerDot))));
+    root.addEventListener('mouseenter', stop);
+    root.addEventListener('mouseleave', start);
+    let touchX = null;
+    root.addEventListener('touchstart', event => { touchX = event.changedTouches[0].clientX; }, {passive: true});
+    root.addEventListener('touchend', event => {
+        if (touchX === null) return;
+        const diff = event.changedTouches[0].clientX - touchX;
+        if (Math.abs(diff) > 40) show(index + (diff < 0 ? 1 : -1));
+        touchX = null;
     });
+    start();
+});
 </script>
+@else
+<section class="bg-slate-950">
+    <a href="{{ url('/products') }}" class="block">
+        <img src="{{ asset('front/images/banner.jpg') }}" alt="Car accessories. We add charm to your vehicle." class="w-full h-auto max-h-[420px] object-cover object-center">
+    </a>
+</section>
+@endif
+
+<section class="home-notes" aria-label="Shopping notes">
+    <div class="max-w-7xl mx-auto px-4 py-6 grid sm:grid-cols-3 gap-4">
+        <article class="home-note">
+            <span class="home-note-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
+            <div>
+                <p class="home-note-label">Catalogue</p>
+                <p class="home-note-text">Listed products are from the Cranzo catalogue</p>
+            </div>
+        </article>
+        <article class="home-note">
+            <span class="home-note-icon" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span>
+            <div>
+                <p class="home-note-label">Payment</p>
+                <p class="home-note-text">Cash on delivery and online payment at checkout</p>
+            </div>
+        </article>
+        <article class="home-note">
+            <span class="home-note-icon" aria-hidden="true"><i class="fa-solid fa-box"></i></span>
+            <div>
+                <p class="home-note-label">Stock</p>
+                <p class="home-note-text">Stock is checked again when you place an order</p>
+            </div>
+        </article>
+    </div>
+</section>
+
+<section class="max-w-7xl mx-auto px-4 py-12">
+    <div class="flex items-end justify-between mb-6">
+        <h2 class="text-2xl font-semibold">Categories</h2>
+        <a href="{{ url('/products') }}" class="text-sm text-amber-800">View all products</a>
+    </div>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        @foreach($headerCategories as $category)
+            <a href="{{ \App\Support\CataloguePath::category($category) }}" class="bg-white border border-stone-200 rounded-xl overflow-hidden hover:border-amber-500">
+                @if(!empty($category->image))
+                    <img src="{{ asset(str_contains($category->image, '/') ? $category->image : 'uploads/categories/'.$category->image) }}" alt="" class="h-36 w-full object-cover">
+                @endif
+                <div class="p-5">
+                    <h3 class="font-semibold">{{ $category->name }}</h3>
+                    <p class="text-sm text-stone-500 mt-2">{{ $category->subcategories->count() }} {{ \Illuminate\Support\Str::plural('range', $category->subcategories->count()) }}</p>
+                </div>
+            </a>
+        @endforeach
+    </div>
+</section>
+
+<section class="home-featured">
+    <div class="max-w-7xl mx-auto px-4 py-14">
+        <div class="home-featured-head">
+            <div>
+                <p class="home-featured-kicker">From the catalogue</p>
+                <h2>Featured products</h2>
+                <p class="home-featured-note">Marked featured in the shop. Prices are the amounts stored on each product.</p>
+            </div>
+            <a href="{{ url('/products') }}" class="site-gold-btn">Shop all products</a>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            @forelse($featured as $product)
+                @include('partials.product_card', ['product' => $product, 'highlight' => true])
+            @empty
+                <p class="home-featured-note">No featured products are active.</p>
+            @endforelse
+        </div>
+    </div>
+</section>
+@endsection
