@@ -62,7 +62,7 @@
                     <p class="mt-2 text-sm text-stone-600">{{ $gstNote }}</p>
                 @endif
                 <p class="mt-4 inline-flex items-center rounded-full px-3 py-1 text-sm font-medium {{ $shownStock > 0 ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700' }}" id="stock-label">{{ $shownStock > 0 ? $shownStock.' in stock' : 'Out of stock' }}</p>
-                <p class="mt-3 text-sm text-stone-600"><i class="fa-solid fa-truck text-stone-400 mr-2"></i>{{ $product->cod_available ? 'Cash on delivery is available.' : 'Cash on delivery can still be selected at checkout.' }}</p>
+                <p class="mt-3 text-sm text-stone-600"><i class="fa-solid fa-truck text-stone-400 mr-2"></i>{{ data_get($product, 'cod_available') ? 'Cash on delivery is available.' : 'Cash on delivery can still be selected at checkout.' }}</p>
 
                 @if($stock > 0)
                     <form action="{{ route('cart.add') }}" method="post" class="shop-card mt-6 p-4 grid gap-3">

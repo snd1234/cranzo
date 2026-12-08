@@ -23,8 +23,9 @@ class ExampleTest extends TestCase
         $response = $this->get('/');
 
         $response->assertStatus(200);
-        $response->assertSee('Our solutions');
-        $response->assertSee('Latest blogs');
+        $response->assertSee('Featured products');
+        $response->assertSee('Categories');
+        $response->assertSee('Cranzo Bike Body Cover');
     }
 
     public function test_products_page_uses_real_product_columns(): void
@@ -45,16 +46,15 @@ class ExampleTest extends TestCase
 
     public function test_contact_form_endpoint_persists_submission(): void
     {
-        $response = $this->withHeader('X-Requested-With', 'XMLHttpRequest')
-            ->postJson('/ajax/contact-us', [
-                'full_name' => 'John Doe',
-                'email' => 'john@example.com',
-                'phone' => '1234567890',
-                'message' => 'Hello there',
-            ]);
+        $response = $this->from('/contact-us')->post('/contact-us', [
+            'full_name' => 'John Doe',
+            'email' => 'john@example.com',
+            'phone' => '1234567890',
+            'message' => 'Hello there',
+        ]);
 
-        $response->assertStatus(200)
-            ->assertJson(['status' => 'success']);
+        $response->assertRedirect('/contact-us');
+        $response->assertSessionHas('success');
 
         $this->assertDatabaseHas('contact_us', [
             'email' => 'john@example.com',
@@ -64,48 +64,32 @@ class ExampleTest extends TestCase
 
     public function test_newsletter_form_endpoint_persists_submission(): void
     {
-        $response = $this->withHeader('X-Requested-With', 'XMLHttpRequest')
-            ->postJson('/ajax/subscribe-newsletter', [
-                'full_name' => 'Jane Doe',
-                'email' => 'jane@example.com',
-                'contact_number' => '0987654321',
-                'organisantion' => 'Cranzo',
-            ]);
+        $response = $this->postJson('/newsletter', [
+            'email' => 'jane@example.com',
+            'consent' => '1',
+        ]);
 
         $response->assertStatus(200)
-            ->assertJson(['status' => 'success']);
+            ->assertJson(['ok' => true]);
 
-        $this->assertDatabaseHas('enquiry', [
+        $this->assertDatabaseHas('newsletter_subscribers', [
             'email' => 'jane@example.com',
-            'full_name' => 'Jane Doe',
+            'status' => 1,
         ]);
     }
 
     private function seedStorefrontTables(): void
     {
-        Schema::dropIfExists('blogs');
-        Schema::dropIfExists('category');
-        Schema::dropIfExists('sub_category');
-        Schema::dropIfExists('product');
         Schema::dropIfExists('product_images');
+        Schema::dropIfExists('product');
+        Schema::dropIfExists('sub_category');
+        Schema::dropIfExists('category');
         Schema::dropIfExists('contact_us');
-        Schema::dropIfExists('enquiry');
-
-        Schema::create('blogs', function (Blueprint $table) {
-            $table->id();
-            $table->string('title');
-            $table->string('slug');
-            $table->text('short_description')->nullable();
-            $table->longText('content')->nullable();
-            $table->string('image')->nullable();
-            $table->tinyInteger('type')->default(1);
-            $table->tinyInteger('status')->default(1);
-            $table->timestamps();
-        });
 
         Schema::create('category', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->string('image')->nullable();
             $table->tinyInteger('status')->default(1);
             $table->timestamps();
         });
@@ -124,59 +108,38 @@ class ExampleTest extends TestCase
             $table->unsignedBigInteger('sub_category_id');
             $table->string('product_title');
             $table->text('description')->nullable();
+            $table->string('sku_id')->nullable();
+            $table->decimal('actual_price', 12, 2)->default(0);
+            $table->decimal('discounted_price', 12, 2)->default(0);
+            $table->tinyInteger('featured_item')->default(0);
             $table->tinyInteger('status')->default(1);
             $table->timestamps();
         });
 
         Schema::create('product_images', function (Blueprint $table) {
-            $table->id();
+            $table->id('image_id');
             $table->unsignedBigInteger('product_id');
-            $table->string('image_path')->nullable();
-            $table->tinyInteger('status')->default(1);
-            $table->timestamps();
+            $table->unsignedBigInteger('product_details_id')->nullable();
+            $table->string('image')->nullable();
+            $table->string('thumbnail')->nullable();
+            $table->timestamp('created_date')->nullable();
         });
 
-        Schema::create('contact_us', function (Blueprint $table) {
-            $table->id();
-            $table->string('name');
-            $table->string('email');
-            $table->string('phone')->nullable();
-            $table->text('message')->nullable();
-            $table->string('ip_address')->nullable();
-            $table->timestamps();
-        });
-
-        Schema::create('enquiry', function (Blueprint $table) {
-            $table->id();
-            $table->string('email');
-            $table->string('full_name');
-            $table->string('mobile_number')->nullable();
-            $table->string('designation')->nullable();
-            $table->string('organization')->nullable();
-            $table->string('country')->nullable();
-            $table->string('state')->nullable();
-            $table->string('city')->nullable();
-            $table->text('remarks')->nullable();
-            $table->string('source')->nullable();
-            $table->string('ip_address')->nullable();
-            $table->timestamps();
-        });
-
-        DB::table('blogs')->insert([
-            [
-                'title' => 'Latest blog story',
-                'slug' => 'latest-blog-story',
-                'short_description' => 'Short description',
-                'content' => 'Content body',
-                'type' => 1,
-                'status' => 1,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-        ]);
+        if (! Schema::hasTable('contact_us')) {
+            Schema::create('contact_us', function (Blueprint $table) {
+                $table->id();
+                $table->string('name');
+                $table->string('email');
+                $table->string('phone')->nullable();
+                $table->string('subject')->nullable();
+                $table->text('message')->nullable();
+                $table->string('ip_address')->nullable();
+                $table->timestamps();
+            });
+        }
 
         $categoryId = DB::table('category')->insertGetId([
-            'name' => 'Analytical Solutions',
+            'name' => 'Bike Accessories',
             'status' => 1,
             'created_at' => now(),
             'updated_at' => now(),
@@ -184,7 +147,7 @@ class ExampleTest extends TestCase
 
         $subcategoryId = DB::table('sub_category')->insertGetId([
             'category_id' => $categoryId,
-            'name' => 'Chromatography',
+            'name' => 'Bike Cover',
             'status' => 1,
             'created_at' => now(),
             'updated_at' => now(),
@@ -195,6 +158,10 @@ class ExampleTest extends TestCase
             'sub_category_id' => $subcategoryId,
             'product_title' => 'Cranzo Bike Body Cover',
             'description' => 'A durable cover for bikes.',
+            'sku_id' => 'BB001',
+            'actual_price' => 500,
+            'discounted_price' => 349,
+            'featured_item' => 1,
             'status' => 1,
             'created_at' => now(),
             'updated_at' => now(),
@@ -202,10 +169,10 @@ class ExampleTest extends TestCase
 
         DB::table('product_images')->insert([
             'product_id' => $productId,
-            'image_path' => 'sample.jpg',
-            'status' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'product_details_id' => 1,
+            'image' => 'sample.jpg',
+            'thumbnail' => 'sample.jpg',
+            'created_date' => now(),
         ]);
     }
 }

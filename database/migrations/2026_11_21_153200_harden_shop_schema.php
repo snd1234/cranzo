@@ -9,6 +9,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // MySQL-only ALTER/SHOW/information_schema statements; skip on sqlite tests.
+        if (Schema::getConnection()->getDriverName() !== 'mysql') {
+            return;
+        }
+
         $this->convertCharset([
             'address', 'admin', 'category', 'colors', 'contact_us', 'orders', 'order_details',
             'payments', 'product', 'product_details', 'product_images', 'reviews', 'state',

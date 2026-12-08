@@ -17,14 +17,16 @@ class HomeController extends BaseController
 {
     public function index()
     {
-        $featured = DB::table('product')
-            ->where('status', 1)
-            ->where('featured_item', 1)
-            ->orderByDesc('id')
-            ->limit(8)
-            ->get();
+        $featured = collect();
 
-        $this->attachProductImages($featured);
+        if (Schema::hasTable('product')) {
+            $query = DB::table('product')->where('status', 1);
+            if (Schema::hasColumn('product', 'featured_item')) {
+                $query->where('featured_item', 1);
+            }
+            $featured = $query->orderByDesc('id')->limit(8)->get();
+            $this->attachProductImages($featured);
+        }
 
         $banners = Schema::hasTable('banners')
             ? Banner::query()->where('status', 1)->orderBy('sort_order')->orderBy('id')->limit(5)->get()
@@ -83,6 +85,10 @@ class HomeController extends BaseController
     {
         if (request()->routeIs('cms.page') && in_array($slug, CmsPages::FIXED, true)) {
             return redirect(CmsPages::url($slug), 301);
+        }
+
+        if (! Schema::hasTable('cms_pages')) {
+            abort(404);
         }
 
         $page = CmsPage::query()->where('slug', $slug)->where('status', 1)->firstOrFail();
@@ -156,6 +162,14 @@ class HomeController extends BaseController
 
     public function products(Request $request)
     {
+        if (! Schema::hasTable('product')) {
+            return view('products', [
+                'products' => new \Illuminate\Pagination\LengthAwarePaginator([], 0, 12),
+                'category' => null,
+                'subcategory' => null,
+            ]);
+        }
+
         $query = DB::table('product')->where('status', 1);
 
         if ($request->filled('q')) {
@@ -227,39 +241,54 @@ class HomeController extends BaseController
 
     public function productDetail($slug)
     {
+        if (! Schema::hasTable('product')) {
+            abort(404);
+        }
+
+        $hasSlug = Schema::hasColumn('product', 'slug');
         $product = DB::table('product')
             ->where('status', 1)
-            ->where(function ($query) use ($slug) {
-                $query->where('slug', $slug);
-                if (ctype_digit((string) $slug)) {
-                    $query->orWhere('id', (int) $slug);
+            ->where(function ($query) use ($slug, $hasSlug) {
+                if ($hasSlug) {
+                    $query->where('slug', $slug);
+                    if (ctype_digit((string) $slug)) {
+                        $query->orWhere('id', (int) $slug);
+                    } else {
+                        $query->orWhere('product_title', $slug);
+                    }
+                } elseif (ctype_digit((string) $slug)) {
+                    $query->where('id', (int) $slug);
                 } else {
-                    $query->orWhere('product_title', $slug);
+                    $query->where('product_title', $slug);
                 }
             })
             ->first();
 
         if (! $product) {
-            $redirect = DB::table('product_slug_redirects')->where('slug', $slug)->first();
+            $redirect = Schema::hasTable('product_slug_redirects')
+                ? DB::table('product_slug_redirects')->where('slug', $slug)->first()
+                : null;
             $product = $redirect
                 ? DB::table('product')->where('id', $redirect->product_id)->where('status', 1)->first()
                 : null;
-            if (! $product || ! $product->slug) {
+            $productSlug = $product->slug ?? null;
+            if (! $product || ! $productSlug) {
                 abort(404);
             }
 
             return redirect(CataloguePath::product($product), 301);
         }
 
-        if (ctype_digit((string) $slug) && $product->slug && $product->slug !== $slug) {
+        $productSlug = $product->slug ?? null;
+        if ($hasSlug && ctype_digit((string) $slug) && $productSlug && $productSlug !== $slug) {
             return redirect(CataloguePath::product($product), 301);
         }
 
         Seo::forProduct($product);
 
-        $productImages = DB::table('product_images')
-            ->where('product_id', $product->id)
-            ->get();
+        $productImages = Schema::hasTable('product_images')
+            ? DB::table('product_images')->where('product_id', $product->id)->get()
+            : collect();
 
         $related = DB::table('product')
             ->where('category_id', $product->category_id)
@@ -270,10 +299,18 @@ class HomeController extends BaseController
             ->get();
         $this->attachProductImages($related);
 
-        $category = DB::table('category')->where('id', $product->category_id)->where('status', 1)->first();
-        $subcategory = DB::table('sub_category')->where('id', $product->sub_category_id)->where('status', 1)->first();
-        $stock = (int) DB::table('product_details')->where('product_id', $product->id)->sum('product_quantity');
-        $reviews = DB::table('reviews')->where('product_id', $product->id)->where('status', 1)->orderByDesc('created_date')->get();
+        $category = Schema::hasTable('category')
+            ? DB::table('category')->where('id', $product->category_id)->where('status', 1)->first()
+            : null;
+        $subcategory = Schema::hasTable('sub_category')
+            ? DB::table('sub_category')->where('id', $product->sub_category_id)->where('status', 1)->first()
+            : null;
+        $stock = Schema::hasTable('product_details')
+            ? (int) DB::table('product_details')->where('product_id', $product->id)->sum('product_quantity')
+            : 0;
+        $reviews = Schema::hasTable('reviews')
+            ? DB::table('reviews')->where('product_id', $product->id)->where('status', 1)->orderByDesc('created_date')->get()
+            : collect();
         $recentIds = collect(session('shop_recent', []))->prepend($product->id)->unique()->take(8)->values()->all();
         session(['shop_recent' => $recentIds]);
         $recent = DB::table('product')->whereIn('id', $recentIds)->where('id', '!=', $product->id)->where('status', 1)->limit(4)->get();

@@ -28,24 +28,26 @@ class Seo
 
     public static function forCategory(object $category): void
     {
-        $description = $category->meta_description ?: $category->name.' car and bike accessories from Cranzo.';
+        $description = data_get($category, 'meta_description')
+            ?: ($category->name.' car and bike accessories from Cranzo.');
 
         self::share([
-            'title' => $category->meta_title ?: $category->name.' | Cranzo',
-            'description' => Str::limit(trim(strip_tags($description)), 160),
-            'keywords' => $category->meta_keywords ?: '',
+            'title' => data_get($category, 'meta_title') ?: $category->name.' | Cranzo',
+            'description' => Str::limit(trim(strip_tags((string) $description)), 160),
+            'keywords' => data_get($category, 'meta_keywords') ?: '',
             'canonical' => CataloguePath::category($category),
         ]);
     }
 
     public static function forProduct(object $product): void
     {
-        $description = $product->meta_description ?: strip_tags((string) $product->description);
+        $description = data_get($product, 'meta_description')
+            ?: strip_tags((string) data_get($product, 'description', ''));
 
         self::share([
-            'title' => $product->meta_title ?: $product->product_title.' | Cranzo',
+            'title' => data_get($product, 'meta_title') ?: $product->product_title.' | Cranzo',
             'description' => Str::limit(trim($description), 160),
-            'keywords' => $product->meta_keywords ?: '',
+            'keywords' => data_get($product, 'meta_keywords') ?: '',
             'canonical' => CataloguePath::product($product),
             'type' => 'product',
         ]);
@@ -53,14 +55,15 @@ class Seo
 
     public static function forCms(object $page): void
     {
-        $description = $page->meta_description ?: ($page->excerpt ?: strip_tags((string) $page->content));
+        $description = data_get($page, 'meta_description')
+            ?: (data_get($page, 'excerpt') ?: strip_tags((string) data_get($page, 'content', '')));
 
         self::share([
-            'title' => $page->meta_title ?: $page->title.' | Cranzo',
-            'description' => Str::limit(trim($description), 160),
-            'keywords' => $page->meta_keywords ?: '',
-            'canonical' => $page->canonical_url ?: \App\Support\CmsPages::url($page->slug),
-            'image' => $page->image ? asset('uploads/cms/'.basename($page->image)) : null,
+            'title' => data_get($page, 'meta_title') ?: $page->title.' | Cranzo',
+            'description' => Str::limit(trim((string) $description), 160),
+            'keywords' => data_get($page, 'meta_keywords') ?: '',
+            'canonical' => data_get($page, 'canonical_url') ?: \App\Support\CmsPages::url($page->slug),
+            'image' => data_get($page, 'image') ? asset('uploads/cms/'.basename($page->image)) : null,
         ]);
     }
 }

@@ -43,29 +43,30 @@
                         </thead>
                         <tbody>
                             @forelse($subcategories as $subcategory)
+                                @continue(blank(data_get($subcategory, 'id')))
                                 <tr>
                                     <td>{{ $loop->iteration }}</td>
                                     <td>
-                                        @if(!empty($subcategory['image']))
-                                            <img src="{{ asset(str_contains($subcategory['image'], '/') ? $subcategory['image'] : 'uploads/subcategories/'.$subcategory['image']) }}" alt="" style="width:48px;height:48px;object-fit:cover;" class="rounded border">
+                                        @if(!empty(data_get($subcategory, 'image')))
+                                            <img src="{{ asset(str_contains((string) data_get($subcategory, 'image'), '/') ? data_get($subcategory, 'image') : 'uploads/subcategories/'.data_get($subcategory, 'image')) }}" alt="" style="width:48px;height:48px;object-fit:cover;" class="rounded border">
                                         @endif
                                     </td>
-                                    <td><strong>{{ $subcategory['name'] }}</strong></td>
-                                    <td>{{ $subcategory['slug'] ?? '' }}</td>
-                                    <td>{{ data_get($subcategory, 'category.name', '—') }}</td>
+                                    <td><strong>{{ data_get($subcategory, 'name') }}</strong></td>
+                                    <td>{{ data_get($subcategory, 'slug', '') }}</td>
+                                    <td>{{ data_get($subcategory, 'category.name') ?: data_get($subcategory, 'Category.name', '—') }}</td>
                                     <td>
-                                        @if($subcategory['status'] == 1)
+                                        @if((int) data_get($subcategory, 'status') === 1)
                                             <span class="badge bg-success">Active</span>
                                         @else
                                             <span class="badge bg-danger">Inactive</span>
                                         @endif
                                     </td>
-                                    <td>{{ date("M d, Y", strtotime($subcategory['created_at'])) }}</td>
+                                    <td>{{ data_get($subcategory, 'created_at') ? date('M d, Y', strtotime(data_get($subcategory, 'created_at'))) : '—' }}</td>
                                     <td>
-                                        <a href="{{ url('system-auth/update-sub-category/' . encrypt($subcategory['id'])) }}" class="btn btn-sm btn-outline-primary" title="Edit">
+                                        <a href="{{ url('system-auth/update-sub-category/' . encrypt(data_get($subcategory, 'id'))) }}" class="btn btn-sm btn-outline-primary" title="Edit">
                                             <i class="fas fa-edit"></i>
                                         </a>
-                                        <a href="{{ url('system-auth/delete-sub-category/'.encrypt($subcategory['id'])) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to delete this sub category?')" title="Delete">
+                                        <a href="{{ url('system-auth/delete-sub-category/'.encrypt(data_get($subcategory, 'id'))) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to delete this sub category?')" title="Delete">
                                             <i class="fas fa-trash"></i>
                                         </a>
                                     </td>

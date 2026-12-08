@@ -43,12 +43,8 @@ class BaseController extends Controller
                 ->get()
             : collect();
 
-        if ($latestProducts->isNotEmpty() && Schema::hasTable('product_images')) {
-            $ids = $latestProducts->pluck('id')->filter()->all();
-            $images = DB::table('product_images')->whereIn('product_id', $ids)->get()->groupBy('product_id');
-            foreach ($latestProducts as $product) {
-                $product->images = $images->get($product->id, collect());
-            }
+        if ($latestProducts->isNotEmpty()) {
+            self::attachImagesToProducts($latestProducts);
         }
 
         $cartCount = 0;
@@ -76,9 +72,14 @@ class BaseController extends Controller
 
     protected function attachProductImages(Collection $products): Collection
     {
+        return self::attachImagesToProducts($products);
+    }
+
+    protected static function attachImagesToProducts(Collection $products): Collection
+    {
         $ids = $products->pluck('id')->filter()->all();
 
-        $images = $ids === []
+        $images = ($ids === [] || ! Schema::hasTable('product_images'))
             ? collect()
             : DB::table('product_images')->whereIn('product_id', $ids)->get()->groupBy('product_id');
 
