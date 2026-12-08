@@ -51,7 +51,7 @@ class ProductCatalog
                 DB::table('product_details')->insert([
                     'product_details_id' => $detailId,
                     'product_id' => $productId,
-                    'color_id' => $input['color_id'],
+                    'color_id' => $this->stockColorId(),
                     'product_quantity' => $input['quantity'],
                 ]);
                 $this->storeImages($productId, $detailId, $files, $stored);
@@ -119,11 +119,8 @@ class ProductCatalog
                         ->update(['product_quantity' => (int) $quantity]);
                 }
 
-                if (! empty($input['color_id']) && $input['quantity'] !== null && $input['quantity'] !== '') {
-                    $existingDetail = DB::table('product_details')
-                        ->where('product_id', $productId)
-                        ->where('color_id', $input['color_id'])
-                        ->first();
+                if (empty($input['quantities']) && array_key_exists('quantity', $input) && $input['quantity'] !== null && $input['quantity'] !== '') {
+                    $existingDetail = DB::table('product_details')->where('product_id', $productId)->orderBy('product_details_id')->first();
                     if ($existingDetail) {
                         DB::table('product_details')
                             ->where('product_details_id', $existingDetail->product_details_id)
@@ -132,7 +129,7 @@ class ProductCatalog
                         DB::table('product_details')->insert([
                             'product_details_id' => $this->nextId('product_details', 'product_details_id'),
                             'product_id' => $productId,
-                            'color_id' => $input['color_id'],
+                            'color_id' => $this->stockColorId(),
                             'product_quantity' => (int) $input['quantity'],
                         ]);
                     }
@@ -151,7 +148,7 @@ class ProductCatalog
 
                 $detailId = (int) DB::table('product_details')->where('product_id', $productId)->orderBy('product_details_id')->value('product_details_id');
                 if ($files && ! $detailId) {
-                    throw ValidationException::withMessages(['images' => 'Add a color and stock quantity before uploading images.']);
+                    throw ValidationException::withMessages(['images' => 'Add a stock quantity before uploading images.']);
                 }
                 $this->storeImages($productId, $detailId, $files, $stored);
             });
@@ -161,6 +158,16 @@ class ProductCatalog
         }
 
         $this->deleteFiles($obsolete);
+    }
+
+    private function stockColorId(): int
+    {
+        $id = DB::table('colors')->orderBy('color_id')->value('color_id');
+        if (! $id) {
+            throw ValidationException::withMessages(['quantity' => 'Stock could not be saved.']);
+        }
+
+        return (int) $id;
     }
 
     private function resolveSlug(?string $slug, string $title, ?int $ignoreId = null): string

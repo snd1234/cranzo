@@ -19,7 +19,7 @@
     }
     $kept = array_filter(request()->only(['q', 'category', 'subcategory']), fn ($value) => $value !== null && $value !== '');
     $clearUrl = url('/products').($kept ? '?'.http_build_query($kept) : '');
-    $hasExtra = request()->filled('price_min') || request()->filled('price_max') || request()->filled('color') || request('stock') === '1' || (request()->filled('sort') && request('sort') !== 'name');
+    $hasExtra = request()->filled('price_min') || request()->filled('price_max') || request('stock') === '1' || (request()->filled('sort') && request('sort') !== 'name');
 @endphp
 
 @section('content')
@@ -59,14 +59,6 @@
         @if(request('subcategory'))<input type="hidden" name="subcategory" value="{{ request('subcategory') }}">@endif
         <label class="text-sm font-medium">Minimum price<input name="price_min" inputmode="numeric" value="{{ request('price_min') }}" class="shop-field"></label>
         <label class="text-sm font-medium">Maximum price<input name="price_max" inputmode="numeric" value="{{ request('price_max') }}" class="shop-field"></label>
-        <label class="text-sm font-medium">Colour
-            <select name="color" class="shop-field">
-                <option value="">Any colour</option>
-                @foreach($colors as $color)
-                    <option value="{{ $color->color_id }}" @selected((string) request('color') === (string) $color->color_id)>{{ $color->color_title }}</option>
-                @endforeach
-            </select>
-        </label>
         <label class="text-sm font-medium">Sort
             <select name="sort" class="shop-field">
                 <option value="name" @selected(request('sort', 'name') === 'name')>Name</option>

@@ -89,10 +89,10 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
         </article>
         <article class="home-note">
-            <span class="home-note-icon" aria-hidden="true"><i class="fa-solid fa-truck"></i></span>
+            <span class="home-note-icon" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span>
             <div>
                 <p class="home-note-label">Payment</p>
-                <p class="home-note-text">Cash on delivery at checkout</p>
+                <p class="home-note-text">Cash on delivery and online payment at checkout</p>
             </div>
         </article>
         <article class="home-note">

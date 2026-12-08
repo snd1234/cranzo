@@ -31,15 +31,13 @@ class CartController extends BaseController
         $data = $request->validate([
             'product_id' => 'required|integer',
             'quantity' => 'required|integer|min:1|max:10',
-            'color_id' => 'nullable|integer',
         ]);
 
         $product = $this->sellableProduct((int) $data['product_id']);
-        $colorId = $data['color_id'] ?? null;
         $cart = session('shop_cart', []);
         $qty = min(10, ($cart[$product->id]['qty'] ?? 0) + (int) $data['quantity']);
-        $this->assertStock($product->id, $qty, $colorId ? (int) $colorId : null);
-        $cart[$product->id] = ['qty' => $qty, 'color_id' => $colorId ? (int) $colorId : null];
+        $this->assertStock($product->id, $qty);
+        $cart[$product->id] = ['qty' => $qty, 'color_id' => null];
         session(['shop_cart' => $cart]);
         CartRecord::sync();
 
@@ -58,10 +56,10 @@ class CartController extends BaseController
         ]);
 
         $cart = session('shop_cart', []);
-        $colorId = $cart[$data['product_id']]['color_id'] ?? null;
-        $this->assertStock((int) $data['product_id'], (int) $data['quantity'], $colorId ? (int) $colorId : null);
+        $this->assertStock((int) $data['product_id'], (int) $data['quantity']);
         if (isset($cart[$data['product_id']])) {
             $cart[$data['product_id']]['qty'] = (int) $data['quantity'];
+            $cart[$data['product_id']]['color_id'] = null;
             session(['shop_cart' => $cart]);
             CartRecord::sync();
         }
@@ -102,7 +100,8 @@ class CartController extends BaseController
             $address->state_name = optional($states->first(fn ($state) => (string) $state->id === (string) $address->state_id))->state_name;
         });
 
-        $quote = CheckoutQuote::summary();
+        $quoteState = optional($addresses->first())->state_id;
+        $quote = CheckoutQuote::summary($quoteState ? (int) $quoteState : null);
 
         return view('checkout', [
             'items' => $quote['items'],

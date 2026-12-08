@@ -12,6 +12,9 @@ class CmsPages
         'terms-conditions',
         'returns-exchange',
         'terms-of-use',
+        'shipping-delivery',
+        'cancellation-policy',
+        'disclaimer',
     ];
 
     public static function url(string $slug): string

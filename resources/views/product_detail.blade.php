@@ -11,8 +11,7 @@
     $selling = (float) $product->discounted_price;
     $regular = (float) $product->actual_price;
     $off = $regular > $selling && $regular > 0 ? (int) round((($regular - $selling) / $regular) * 100) : null;
-    $selectedColor = $colors->first(fn ($color) => (int) $color->product_quantity > 0) ?: $colors->first();
-    $shownStock = $selectedColor ? (int) $selectedColor->product_quantity : $stock;
+    $shownStock = $stock;
 @endphp
 <section class="bg-stone-50">
     <div class="max-w-7xl mx-auto px-4 py-6 md:py-10">
@@ -58,13 +57,9 @@
                         @if($off)<span class="mb-1 rounded-full bg-amber-100 text-amber-800 px-2.5 py-1 text-sm font-semibold">{{ $off }}% off</span>@endif
                     @endif
                 </div>
-                @if($colors->count() > 1)
-                    <p class="mt-6 text-sm font-medium text-slate-900">Colour</p>
-                    <div class="mt-2 flex flex-wrap gap-2" id="color-options">
-                        @foreach($colors as $color)
-                            <button type="button" class="color-option border border-stone-300 rounded-full px-4 py-2 text-sm {{ $selectedColor && $selectedColor->color_id == $color->color_id ? 'is-selected' : '' }}" data-color="{{ $color->color_id }}" data-stock="{{ (int) $color->product_quantity }}" aria-pressed="{{ $selectedColor && $selectedColor->color_id == $color->color_id ? 'true' : 'false' }}">{{ $color->color_title ?: 'Option' }} · {{ (int) $color->product_quantity }}</button>
-                        @endforeach
-                    </div>
+                @php $gstNote = \App\Support\GstSettings::note($product->gst_rate ?? null); @endphp
+                @if($gstNote)
+                    <p class="mt-2 text-sm text-stone-600">{{ $gstNote }}</p>
                 @endif
                 <p class="mt-4 inline-flex items-center rounded-full px-3 py-1 text-sm font-medium {{ $shownStock > 0 ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700' }}" id="stock-label">{{ $shownStock > 0 ? $shownStock.' in stock' : 'Out of stock' }}</p>
                 <p class="mt-3 text-sm text-stone-600"><i class="fa-solid fa-truck text-stone-400 mr-2"></i>{{ $product->cod_available ? 'Cash on delivery is available.' : 'Cash on delivery can still be selected at checkout.' }}</p>
@@ -73,7 +68,6 @@
                     <form action="{{ route('cart.add') }}" method="post" class="shop-card mt-6 p-4 grid gap-3">
                         @csrf
                         <input type="hidden" name="product_id" value="{{ $product->id }}">
-                        <input type="hidden" name="color_id" id="color-id" value="{{ $selectedColor->color_id ?? '' }}">
                         <label class="text-sm font-medium text-slate-800" for="quantity">Quantity
                             <input id="quantity" name="quantity" type="number" min="1" max="{{ min(10, max(1, $shownStock)) }}" value="1" class="shop-field sm:max-w-28">
                         </label>
@@ -105,31 +99,7 @@
     </div>
 </section>
 
-<section class="max-w-7xl mx-auto px-4 pb-8">
-    <div class="shop-card p-5 md:p-8">
-        <h2 class="text-xl font-semibold text-slate-950">Reviews</h2>
-        @forelse($reviews as $review)
-            <article class="border-t border-stone-200 py-4 first:border-t-0">
-                <p class="font-medium text-slate-900">{{ $review->review_title }} <span class="text-amber-700 font-normal">· {{ $review->rating }}/5</span></p>
-                <p class="text-stone-600 mt-1">{{ $review->comments }}</p>
-            </article>
-        @empty
-            <p class="text-stone-500 mt-3">No published reviews yet.</p>
-        @endforelse
-        @auth
-            <form method="post" action="{{ route('reviews.store') }}" class="mt-4 grid gap-3 border-t border-stone-200 pt-4">
-                @csrf
-                <input type="hidden" name="product_id" value="{{ $product->id }}">
-                <label class="text-sm font-medium">Rating
-                    <select name="rating" class="shop-field"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select>
-                </label>
-                <label class="text-sm font-medium">Title<input name="review_title" class="shop-field" required></label>
-                <label class="text-sm font-medium">Review<textarea name="comments" class="shop-field" required></textarea></label>
-                <button class="bg-slate-950 text-white rounded-full px-5 py-2.5 w-fit" type="submit">Submit review</button>
-            </form>
-        @endauth
-    </div>
-</section>
+{{-- Reviews and the add-review form stay hidden until the review feature is ready. --}}
 @if($recent->isNotEmpty())
 <section class="max-w-7xl mx-auto px-4 pb-8">
     <h2 class="text-xl font-semibold text-slate-950 mb-4">Recently viewed</h2>

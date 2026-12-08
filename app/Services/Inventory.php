@@ -13,14 +13,25 @@ class Inventory
         if ($colorId) {
             $query->where('color_id', $colorId);
         }
-        $row = $query->first();
-        if (! $row || (int) $row->product_quantity < $qty) {
+        $rows = $query->get();
+        if ((int) $rows->sum('product_quantity') < $qty) {
             throw new \RuntimeException('Not enough stock.');
         }
-        DB::table('product_details')->where('product_details_id', $row->product_details_id)->update([
-            'product_quantity' => (int) $row->product_quantity - $qty,
-        ]);
-        self::move($productId, $colorId, -$qty, 'order', $orderId);
+        $left = $qty;
+        foreach ($rows as $row) {
+            if ($left < 1) {
+                break;
+            }
+            $take = min($left, (int) $row->product_quantity);
+            if ($take < 1) {
+                continue;
+            }
+            DB::table('product_details')->where('product_details_id', $row->product_details_id)->update([
+                'product_quantity' => (int) $row->product_quantity - $take,
+            ]);
+            self::move($productId, $row->color_id ? (int) $row->color_id : $colorId, -$take, 'order', $orderId);
+            $left -= $take;
+        }
     }
 
     public static function restore(int $productId, int $qty, int $orderId): void

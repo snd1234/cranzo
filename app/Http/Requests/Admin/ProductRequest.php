@@ -58,13 +58,10 @@ class ProductRequest extends FormRequest
             'remove_images.*' => 'integer',
             'quantities' => 'nullable|array',
             'quantities.*' => 'integer|min:0|max:100000',
+            'quantity' => 'nullable|integer|min:0|max:100000',
         ];
 
-        if ($productId) {
-            $rules['color_id'] = 'nullable|integer|exists:colors,color_id';
-            $rules['quantity'] = 'nullable|integer|min:0|max:100000|required_with:color_id';
-        } else {
-            $rules['color_id'] = 'required|integer|exists:colors,color_id';
+        if (! $productId) {
             $rules['quantity'] = 'required|integer|min:0|max:100000';
         }
 

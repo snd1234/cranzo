@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\GstSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ShopDeskController extends Controller
 {
@@ -168,5 +170,59 @@ class ShopDeskController extends Controller
         DB::table('stored_carts')->where('id', $cart)->update(['recovered_at' => now(), 'updated_at' => now()]);
 
         return back()->with('success', 'Marked as reviewed. No message was sent.');
+    }
+
+    public function gst()
+    {
+        $this->gstAdmin();
+        $setting = Schema::hasTable('gst_settings') ? DB::table('gst_settings')->orderBy('id')->first() : null;
+        $states = Schema::hasTable('state')
+            ? DB::table('state')->orderBy('state_name')->get()
+            : collect();
+
+        return view('admin.shop.gst', compact('setting', 'states'));
+    }
+
+    public function updateGst(Request $request)
+    {
+        $this->gstAdmin();
+        abort_unless(Schema::hasTable('gst_settings'), 404);
+        $data = $request->validate([
+            'enabled' => ['nullable', 'boolean'],
+            'rate' => ['nullable', 'numeric', 'min:0.01', 'max:100'],
+            'prices_include_gst' => ['nullable', 'boolean'],
+            'business_state_id' => ['nullable', 'integer'],
+        ]);
+        $enabled = $request->boolean('enabled');
+        if ($enabled && ($data['rate'] ?? null) === null) {
+            return back()->withErrors(['rate' => 'Enter the GST percent before turning GST on.'])->withInput();
+        }
+        if (! empty($data['business_state_id']) && Schema::hasTable('state') && ! DB::table('state')->where('id', $data['business_state_id'])->exists()) {
+            return back()->withErrors(['business_state_id' => 'Choose a state from the list.'])->withInput();
+        }
+
+        $row = DB::table('gst_settings')->orderBy('id')->first();
+        $payload = [
+            'enabled' => $enabled ? 1 : 0,
+            'rate' => $enabled ? $data['rate'] : ($data['rate'] ?? $row->rate ?? null),
+            'prices_include_gst' => $request->boolean('prices_include_gst') ? 1 : 0,
+            'business_state_id' => $data['business_state_id'] ?: null,
+            'updated_at' => now(),
+        ];
+        if ($row) {
+            DB::table('gst_settings')->where('id', $row->id)->update($payload);
+        } else {
+            $payload['created_at'] = now();
+            DB::table('gst_settings')->insert($payload);
+        }
+        GstSettings::forget();
+
+        return back()->with('success', $enabled ? 'GST is on. The shop now uses this rate.' : 'GST is off. The shop will not add or show a store GST rate.');
+    }
+
+    private function gstAdmin(): void
+    {
+        $role = (int) (auth('admin')->user()->role ?? 1);
+        abort_unless(in_array($role, [1, 2], true), 403);
     }
 }

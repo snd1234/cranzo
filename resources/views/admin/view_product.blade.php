@@ -63,7 +63,7 @@
                     <ul class="list-group list-group-flush">
                         @forelse($details as $detail)
                             <li class="list-group-item d-flex justify-content-between">
-                                <span>{{ $detail->color_title ?: 'Color '.$detail->color_id }}</span>
+                                <span>In stock</span>
                                 <strong>{{ $detail->product_quantity }}</strong>
                             </li>
                         @empty

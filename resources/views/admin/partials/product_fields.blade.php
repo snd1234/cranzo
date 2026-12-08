@@ -61,7 +61,7 @@
             <div class="col-md-3 mb-2"><label class="form-label">Width</label><input name="width" class="form-control" value="{{ old('width', $product->width ?? '') }}"></div>
             <div class="col-md-3 mb-2"><label class="form-label">Height</label><input name="height" class="form-control" value="{{ old('height', $product->height ?? '') }}"></div>
             <div class="col-md-3 mb-2"><label class="form-label">Unit</label><input name="m_unit" class="form-control" value="{{ old('m_unit', $product->m_unit ?? '') }}"></div>
-            <div class="col-md-3 mb-2"><label class="form-label">GST % (optional)</label><input name="gst_rate" class="form-control" value="{{ old('gst_rate', $product->gst_rate ?? '') }}" placeholder="Leave blank if unset"></div>
+            <div class="col-md-3 mb-2"><label class="form-label">GST % (optional)</label><input name="gst_rate" class="form-control" value="{{ old('gst_rate', $product->gst_rate ?? '') }}" placeholder="Blank uses the store GST rate"></div>
         </div>
         <div class="mb-2">
             <label class="form-label">Highlights</label>
@@ -98,25 +98,17 @@
                 <option value="0" @selected(old('cod_available', $product->cod_available ?? 1) == 0)>Not marked</option>
             </select>
         </div>
-        <div class="mb-3">
-            <label class="form-label">{{ $product ? 'Add a color and stock' : 'Color and stock' }}</label>
-            <select name="color_id" class="form-select @error('color_id') is-invalid @enderror">
-                <option value="">{{ $product ? 'Keep current stock rows' : 'Select color' }}</option>
-                @foreach($colors as $color)
-                    <option value="{{ $color->color_id }}" @selected(old('color_id') == $color->color_id)>{{ $color->color_title }}</option>
-                @endforeach
-            </select>
-            <input type="number" min="0" name="quantity" class="form-control mt-2 @error('quantity') is-invalid @enderror" placeholder="Quantity" value="{{ old('quantity') }}">
-        </div>
         @if($details->isNotEmpty())
             <div class="mb-3">
-                <label class="form-label">Current stock</label>
+                <label class="form-label">Stock</label>
                 @foreach($details as $detail)
-                    <div class="input-group input-group-sm mb-2">
-                        <span class="input-group-text">{{ $detail->color_title ?: 'Color '.$detail->color_id }}</span>
-                        <input type="number" min="0" class="form-control" name="quantities[{{ $detail->product_details_id }}]" value="{{ old('quantities.'.$detail->product_details_id, $detail->product_quantity) }}">
-                    </div>
+                    <input type="number" min="0" class="form-control mb-2" name="quantities[{{ $detail->product_details_id }}]" value="{{ old('quantities.'.$detail->product_details_id, $detail->product_quantity) }}" aria-label="Stock quantity">
                 @endforeach
+            </div>
+        @else
+            <div class="mb-3">
+                <label class="form-label">Stock</label>
+                <input type="number" min="0" name="quantity" class="form-control @error('quantity') is-invalid @enderror" value="{{ old('quantity', 0) }}" required>
             </div>
         @endif
         <div class="mb-2">

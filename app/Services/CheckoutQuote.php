@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\GstSettings;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 
@@ -23,20 +24,15 @@ class CheckoutQuote
             if (! $product) {
                 return null;
             }
-            $colorId = isset($row['color_id']) ? (int) $row['color_id'] : null;
-            $stockQuery = DB::table('product_details')->where('product_id', $product->id);
-            if ($colorId) {
-                $stockQuery->where('color_id', $colorId);
-            }
-            $stock = (int) $stockQuery->sum('product_quantity');
+            $stock = (int) DB::table('product_details')->where('product_id', $product->id)->sum('product_quantity');
             $qty = min(10, max(1, (int) ($row['qty'] ?? 1)));
             if ($stock < 1) {
                 return null;
             }
             $qty = min($qty, $stock);
             $product->qty = $qty;
-            $product->color_id = $colorId;
-            $product->color_name = $colorId ? DB::table('colors')->where('color_id', $colorId)->value('color_title') : null;
+            $product->color_id = null;
+            $product->color_name = null;
             $product->price = (float) $product->discounted_price;
             $product->line_total = round($product->price * $qty, 2);
             $product->image_name = null;
@@ -68,7 +64,8 @@ class CheckoutQuote
             'discount' => $discount,
             'tax' => $tax['amount'],
             'tax_label' => $tax['label'],
-            'total' => round($taxable + $tax['amount'], 2),
+            'tax_included' => $tax['included'],
+            'total' => round($taxable + ($tax['included'] ? 0 : $tax['amount']), 2),
             'coupon' => $coupon['code'],
             'coupon_error' => $coupon['error'],
         ];
@@ -125,20 +122,28 @@ class CheckoutQuote
     private static function tax($items, float $subtotal, float $discount, ?int $stateId): array
     {
         if ($subtotal <= 0) {
-            return ['amount' => 0.0, 'label' => 'GST not configured'];
+            return ['amount' => 0.0, 'label' => 'GST not configured', 'included' => false];
         }
-        $business = config('shop.business_state_id') ? (int) config('shop.business_state_id') : null;
         $amount = 0.0;
         $labels = [];
+        $included = GstSettings::included();
         foreach ($items as $item) {
-            $rate = $item->gst_rate === null ? null : (float) $item->gst_rate;
             $share = ($item->line_total / $subtotal) * $discount;
-            $line = Money::tax(max(0, $item->line_total - $share), $rate, $stateId, $business);
+            $line = GstSettings::line(max(0, $item->line_total - $share), $item->gst_rate ?? null, $stateId);
             $amount += $line['amount'];
-            $labels[$line['label']] = true;
+            if ($line['label'] !== 'GST not configured') {
+                $labels[$line['label']] = true;
+            }
+        }
+        if ($labels === []) {
+            return ['amount' => 0.0, 'label' => 'GST not configured', 'included' => false];
         }
         $labels = array_keys($labels);
 
-        return ['amount' => round($amount, 2), 'label' => count($labels) === 1 ? $labels[0] : 'GST'];
+        return [
+            'amount' => round($amount, 2),
+            'label' => count($labels) === 1 ? $labels[0] : ($included ? 'GST included' : 'GST'),
+            'included' => $included,
+        ];
     }
 }

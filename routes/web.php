@@ -38,6 +38,9 @@ Route::get('/privacy-policy', [HomeController::class, 'page'])->defaults('slug',
 Route::get('/terms-conditions', [HomeController::class, 'page'])->defaults('slug', 'terms-conditions')->name('terms-conditions');
 Route::get('/returns-exchange', [HomeController::class, 'page'])->defaults('slug', 'returns-exchange')->name('returns-exchange');
 Route::get('/terms-of-use', [HomeController::class, 'page'])->defaults('slug', 'terms-of-use')->name('terms-of-use');
+Route::get('/shipping-delivery', [HomeController::class, 'page'])->defaults('slug', 'shipping-delivery')->name('shipping-delivery');
+Route::get('/cancellation-policy', [HomeController::class, 'page'])->defaults('slug', 'cancellation-policy')->name('cancellation-policy');
+Route::get('/disclaimer', [HomeController::class, 'page'])->defaults('slug', 'disclaimer')->name('disclaimer');
 Route::get('/page/{slug}', [HomeController::class, 'page'])->name('cms.page');
 Route::post('/newsletter', [NewsletterController::class, 'subscribe'])->middleware('throttle:5,1')->name('newsletter.subscribe');
 Route::get('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'unsubscribe'])->name('newsletter.unsubscribe');
@@ -188,6 +191,9 @@ Route::prefix('system-auth')->group(function () {
         Route::put('/cms-pages/{page}', [CmsPageController::class, 'update'])->name('cms.update');
         Route::post('/cms-pages/{page}/status', [CmsPageController::class, 'status'])->name('cms.status');
         Route::delete('/cms-pages/{page}', [CmsPageController::class, 'destroy'])->name('cms.destroy');
+
+        Route::get('/gst', [ShopDeskController::class, 'gst'])->name('gst.index');
+        Route::put('/gst', [ShopDeskController::class, 'updateGst'])->name('gst.update');
 
         Route::get('/faqs', [FaqController::class, 'index'])->name('faqs.index');
         Route::get('/faqs/create', [FaqController::class, 'create'])->name('faqs.create');

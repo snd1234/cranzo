@@ -98,8 +98,8 @@ class HomeController extends BaseController
             return view('contact_us', compact('page'));
         }
 
-        if ($slug === 'terms-of-use') {
-            return view('terms_of_use', compact('page'));
+        if (in_array($slug, ['about-us', 'returns-exchange', 'terms-of-use', 'terms-conditions', 'privacy-policy', 'shipping-delivery', 'cancellation-policy', 'disclaimer'], true)) {
+            return view('info_page', compact('page'));
         }
 
         return view('cms_page', compact('page'));
@@ -116,8 +116,12 @@ class HomeController extends BaseController
             'email' => 'required|email|max:255',
             'phone' => 'required|string|max:20',
             'subject' => 'nullable|string|max:255',
+            'order_number' => 'nullable|string|max:40',
             'message' => 'required|string|max:2000',
         ]);
+        if (! empty($data['order_number'])) {
+            $data['message'] = 'Order ID: '.$data['order_number']."\n\n".$data['message'];
+        }
 
         $row = [
             'name' => $data['full_name'],
@@ -185,10 +189,6 @@ class HomeController extends BaseController
         if ($request->filled('price_max') && is_numeric($request->input('price_max'))) {
             $query->where('discounted_price', '<=', (float) $request->input('price_max'));
         }
-        if ($request->filled('color') && ctype_digit((string) $request->input('color'))) {
-            $ids = DB::table('product_details')->where('color_id', (int) $request->input('color'))->pluck('product_id');
-            $query->whereIn('id', $ids->isEmpty() ? [0] : $ids);
-        }
         if ($request->input('stock') === '1') {
             $ids = DB::table('product_details')->select('product_id')->groupBy('product_id')->havingRaw('SUM(product_quantity) > 0')->pluck('product_id');
             $query->whereIn('id', $ids->isEmpty() ? [0] : $ids);
@@ -222,9 +222,7 @@ class HomeController extends BaseController
             ]);
         }
 
-        $colors = DB::table('colors')->where('color_status', 1)->orderBy('color_title')->get();
-
-        return view('products', compact('products', 'colors', 'category', 'subcategory'));
+        return view('products', compact('products', 'category', 'subcategory'));
     }
 
     public function productDetail($slug)
@@ -275,17 +273,13 @@ class HomeController extends BaseController
         $category = DB::table('category')->where('id', $product->category_id)->where('status', 1)->first();
         $subcategory = DB::table('sub_category')->where('id', $product->sub_category_id)->where('status', 1)->first();
         $stock = (int) DB::table('product_details')->where('product_id', $product->id)->sum('product_quantity');
-        $colors = DB::table('product_details')
-            ->leftJoin('colors', 'colors.color_id', '=', 'product_details.color_id')
-            ->where('product_details.product_id', $product->id)
-            ->get(['product_details.color_id', 'product_details.product_quantity', 'colors.color_title']);
         $reviews = DB::table('reviews')->where('product_id', $product->id)->where('status', 1)->orderByDesc('created_date')->get();
         $recentIds = collect(session('shop_recent', []))->prepend($product->id)->unique()->take(8)->values()->all();
         session(['shop_recent' => $recentIds]);
         $recent = DB::table('product')->whereIn('id', $recentIds)->where('id', '!=', $product->id)->where('status', 1)->limit(4)->get();
         $this->attachProductImages($recent);
 
-        return view('product_detail', compact('product', 'productImages', 'related', 'stock', 'colors', 'reviews', 'recent', 'category', 'subcategory'));
+        return view('product_detail', compact('product', 'productImages', 'related', 'stock', 'reviews', 'recent', 'category', 'subcategory'));
     }
 
     public function ourSolutionDetail($slug)

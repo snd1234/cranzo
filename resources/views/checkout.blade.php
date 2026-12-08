@@ -120,8 +120,9 @@
                 </div>
             @endforeach
             <p><span>Subtotal</span><span>₹{{ number_format($quote['subtotal'], 0) }}</span></p>
-            <p><span>Discount</span><span>₹{{ number_format($quote['discount'], 0) }}</span></p>
-            <p><span>{{ $quote['tax_label'] }}</span><span>₹{{ number_format($quote['tax'], 0) }}</span></p>
+            @if(($quote['tax_label'] ?? '') !== 'GST not configured')
+                <p><span>{{ $quote['tax_label'] }}</span><span>₹{{ number_format($quote['tax'], 0) }}</span></p>
+            @endif
             <p class="checkout-total"><span>Total</span><strong>₹{{ number_format($quote['total'], 0) }}</strong></p>
             <ul class="checkout-trust">
                 <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Genuine Products</li>
