@@ -19,7 +19,7 @@ return [
         ],
         'about-us' => [
             'title' => 'About Cranzo | Car and Bike Accessories',
-            'description' => 'Cranzo supplies car covers, floor mats, seat covers, bike covers, and everyday automotive accessories.',
+            'description' => 'Cranzo, a brand of Monit Enterprises, offers car and bike accessories across India. Monit Enterprises began in 2016. Cranzo launched in 2021.',
         ],
         'contact-us' => [
             'title' => 'Contact Cranzo',

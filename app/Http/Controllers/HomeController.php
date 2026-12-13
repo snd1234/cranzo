@@ -98,7 +98,17 @@ class HomeController extends BaseController
             return view('contact_us', compact('page'));
         }
 
-        if (in_array($slug, ['about-us', 'returns-exchange', 'terms-of-use', 'terms-conditions', 'privacy-policy', 'shipping-delivery', 'cancellation-policy', 'disclaimer'], true)) {
+        if ($slug === 'about-us') {
+            Seo::share([
+                'title' => 'About Cranzo | Car and Bike Accessories',
+                'description' => 'Cranzo, a brand of Monit Enterprises, offers car and bike accessories across India. Monit Enterprises began in 2016. Cranzo launched in 2021.',
+                'canonical' => url('/about-us'),
+            ]);
+
+            return view('about', compact('page'));
+        }
+
+        if (in_array($slug, ['returns-exchange', 'terms-of-use', 'terms-conditions', 'privacy-policy', 'shipping-delivery', 'cancellation-policy', 'disclaimer'], true)) {
             return view('info_page', compact('page'));
         }
 
