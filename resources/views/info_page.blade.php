@@ -11,7 +11,6 @@
         'terms-of-use' => 'Website use',
         'terms-conditions' => 'Ordering',
         'shipping-delivery' => 'Delivery',
-        'cancellation-policy' => 'Orders',
         'disclaimer' => 'Product information',
     ];
     $links = [
@@ -19,7 +18,6 @@
         'privacy-policy' => ['Privacy Policy', 'fa-shield-halved'],
         'returns-exchange' => ['Returns & Exchange', 'fa-rotate-left'],
         'shipping-delivery' => ['Shipping & Delivery', 'fa-truck'],
-        'cancellation-policy' => ['Cancellation', 'fa-ban'],
         'terms-conditions' => ['Terms & Conditions', 'fa-file-lines'],
         'terms-of-use' => ['Terms of Use', 'fa-scale-balanced'],
         'disclaimer' => ['Disclaimer', 'fa-circle-info'],

@@ -13,7 +13,6 @@ class CmsPages
         'returns-exchange',
         'terms-of-use',
         'shipping-delivery',
-        'cancellation-policy',
         'disclaimer',
     ];
 

@@ -142,12 +142,11 @@
                 <img src="{{ asset('front/images/cranzo-logo.jpg') }}" alt="Cranzo" class="h-16 w-16 rounded-lg mb-4">
                 <h2 class="mb-3">About the store</h2>
                 <p>Cranzo supplies car covers, floor mats, seat covers, bike covers, and everyday automotive accessories.</p>
-                <a href="{{ url('/contact-us') }}" class="inline-block mt-3 hover:text-white">Contact information</a>
             </div>
             <div>
                 <h2 class="mb-4">Customer Support</h2>
                 <div class="grid gap-2">
-                    @foreach($footerPages->where('footer_group', 'support') as $page)
+                    @foreach($footerPages->where('footer_group', 'support')->reject(fn ($page) => in_array($page->slug, ['terms-of-use', 'disclaimer', 'cancellation-policy'], true)) as $page)
                         <a href="{{ \App\Support\CmsPages::url($page->slug) }}" class="hover:text-white">{{ $page->title }}</a>
                     @endforeach
                 </div>
@@ -155,10 +154,9 @@
             <div>
                 <h2 class="mb-4">Information</h2>
                 <div class="grid gap-2">
-                    @foreach($footerPages->where('footer_group', 'information') as $page)
+                    @foreach($footerPages->where('footer_group', 'information')->reject(fn ($page) => in_array($page->slug, ['terms-of-use', 'disclaimer', 'cancellation-policy'], true)) as $page)
                         <a href="{{ \App\Support\CmsPages::url($page->slug) }}" class="hover:text-white">{{ $page->title }}</a>
                     @endforeach
-                    <a href="{{ url('/products') }}" class="hover:text-white">Shop</a>
                 </div>
             </div>
             <div>

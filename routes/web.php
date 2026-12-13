@@ -39,7 +39,6 @@ Route::get('/terms-conditions', [HomeController::class, 'page'])->defaults('slug
 Route::get('/returns-exchange', [HomeController::class, 'page'])->defaults('slug', 'returns-exchange')->name('returns-exchange');
 Route::get('/terms-of-use', [HomeController::class, 'page'])->defaults('slug', 'terms-of-use')->name('terms-of-use');
 Route::get('/shipping-delivery', [HomeController::class, 'page'])->defaults('slug', 'shipping-delivery')->name('shipping-delivery');
-Route::get('/cancellation-policy', [HomeController::class, 'page'])->defaults('slug', 'cancellation-policy')->name('cancellation-policy');
 Route::get('/disclaimer', [HomeController::class, 'page'])->defaults('slug', 'disclaimer')->name('disclaimer');
 Route::get('/page/{slug}', [HomeController::class, 'page'])->name('cms.page');
 Route::post('/newsletter', [NewsletterController::class, 'subscribe'])->middleware('throttle:5,1')->name('newsletter.subscribe');

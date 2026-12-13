@@ -23,7 +23,7 @@ return [
         ],
         'contact-us' => [
             'title' => 'Contact Cranzo',
-            'description' => 'Contact Cranzo about car and bike accessories, orders, and product questions.',
+            'description' => 'Contact Cranzo on +91 88009 23571 or support@cranzo.co.in for product questions and orders. GSTIN 07AAYFM4676L1Z9.',
         ],
         'cart.index' => [
             'title' => 'Your Cart | Cranzo',

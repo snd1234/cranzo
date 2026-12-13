@@ -81,6 +81,10 @@ class HomeController extends BaseController
 
     public function page(string $slug)
     {
+        if ($slug === 'cancellation-policy') {
+            abort(404);
+        }
+
         if (request()->routeIs('cms.page') && in_array($slug, CmsPages::FIXED, true)) {
             return redirect(CmsPages::url($slug), 301);
         }
@@ -89,12 +93,23 @@ class HomeController extends BaseController
         Seo::forCms($page);
 
         if ($slug === 'faq') {
+            Seo::share([
+                'title' => 'FAQ | Cranzo',
+                'description' => 'Answers about Cranzo, choosing a car or bike accessory, checkout, delivery, and contacting the shop.',
+                'canonical' => url('/faq'),
+            ]);
             $faqs = Faq::query()->where('status', 1)->orderBy('sort_order')->orderBy('id')->get();
 
             return view('faq', compact('page', 'faqs'));
         }
 
         if ($slug === 'contact-us') {
+            Seo::share([
+                'title' => 'Contact Cranzo',
+                'description' => 'Contact Cranzo on +91 88009 23571 or support@cranzo.co.in for product questions and orders. GSTIN 07AAYFM4676L1Z9.',
+                'canonical' => url('/contact-us'),
+            ]);
+
             return view('contact_us', compact('page'));
         }
 
@@ -108,7 +123,47 @@ class HomeController extends BaseController
             return view('about', compact('page'));
         }
 
-        if (in_array($slug, ['returns-exchange', 'terms-of-use', 'terms-conditions', 'privacy-policy', 'shipping-delivery', 'cancellation-policy', 'disclaimer'], true)) {
+        if ($slug === 'privacy-policy') {
+            Seo::share([
+                'title' => 'Privacy Policy | Cranzo',
+                'description' => 'How Cranzo, a brand of Monit Enterprises, collects, uses, and protects personal information when you shop at cranzo.co.in.',
+                'canonical' => url('/privacy-policy'),
+            ]);
+
+            return view('privacy', compact('page'));
+        }
+
+        if ($slug === 'terms-conditions') {
+            Seo::share([
+                'title' => 'Terms & Conditions | Cranzo',
+                'description' => 'Terms for browsing and buying car and bike accessories from Cranzo, a brand of Monit Enterprises, at cranzo.co.in.',
+                'canonical' => url('/terms-conditions'),
+            ]);
+
+            return view('terms', compact('page'));
+        }
+
+        if ($slug === 'returns-exchange') {
+            Seo::share([
+                'title' => 'Returns & Exchange | Cranzo',
+                'description' => 'Cranzo offers a 7-day return and exchange policy from the day you receive the product. Contact support@cranzo.co.in with your order number.',
+                'canonical' => url('/returns-exchange'),
+            ]);
+
+            return view('returns', compact('page'));
+        }
+
+        if ($slug === 'shipping-delivery') {
+            Seo::share([
+                'title' => 'Shipping & Delivery | Cranzo',
+                'description' => 'Cranzo delivers car and bike accessories across India. Delivery time depends on your address and the courier. Shipping charges, if any, are shown at checkout.',
+                'canonical' => url('/shipping-delivery'),
+            ]);
+
+            return view('shipping', compact('page'));
+        }
+
+        if (in_array($slug, ['terms-of-use', 'disclaimer'], true)) {
             return view('info_page', compact('page'));
         }
 
@@ -359,7 +414,7 @@ class HomeController extends BaseController
         $subcategories = DB::table('sub_category')->where('status', 1)->whereNotNull('slug')->get(['slug', 'updated_at']);
         $products = DB::table('product')->where('status', 1)->whereNotNull('slug')->get(['slug', 'updated_at']);
         $pages = Schema::hasTable('cms_pages')
-            ? DB::table('cms_pages')->where('status', 1)->get(['slug', 'updated_at'])
+            ? DB::table('cms_pages')->where('status', 1)->where('slug', '!=', 'cancellation-policy')->get(['slug', 'updated_at'])
             : collect();
 
         return response()->view('sitemap', compact('categories', 'subcategories', 'products', 'pages'))

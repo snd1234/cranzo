@@ -1,61 +1,42 @@
 @extends('layout.app')
 
 @section('content')
-@php
-    $groups = [
-        'General' => [1, 3],
-        'Products and compatibility' => [4, 6],
-        'Orders and payments' => [7, 10],
-        'Shipping and delivery' => [11, 13],
-        'Returns and refunds' => [14, 16],
-        'Account and support' => [17, 18],
-    ];
-@endphp
-<section class="catalogue-hero">
-    <div class="max-w-6xl mx-auto px-4 py-10">
-        <nav class="catalogue-crumb" aria-label="Breadcrumb">
+<section class="about-hero">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+        <nav class="about-crumb" aria-label="Breadcrumb">
             <a href="{{ url('/') }}">Home</a>
             <span>/</span>
-            <span>{{ $page->title }}</span>
+            <span>FAQ</span>
         </nav>
-        <p class="catalogue-kicker">Help</p>
-        <h1>{{ $page->title }}</h1>
-        @if($page->excerpt)
-            <p class="catalogue-lead">{{ $page->excerpt }}</p>
-        @endif
+        <p class="about-kicker">Help</p>
+        <h1>Questions about shopping at Cranzo</h1>
+        <p>Answers about the brand, choosing a product, placing an order, and contacting the shop.</p>
     </div>
 </section>
-<section class="info-page">
-    <div class="max-w-3xl mx-auto px-4 py-8 grid gap-6">
-        @php $shown = []; @endphp
-        @foreach($groups as $label => [$from, $to])
-            @php $items = $faqs->filter(fn ($faq) => (int) $faq->sort_order >= $from && (int) $faq->sort_order <= $to); @endphp
-            @if($items->isNotEmpty())
-                <section>
-                    <h2 class="text-lg font-semibold mb-3">{{ $label }}</h2>
-                    <div class="grid gap-3">
-                        @foreach($items as $faq)
-                            @php $shown[] = $faq->id; @endphp
-                            <details class="info-prose" style="padding:0">
-                                <summary class="px-4 py-3 font-medium cursor-pointer">{{ $faq->question }}</summary>
-                                <div class="px-4 pb-4">
-                                    {!! \App\Support\HtmlCleaner::clean($faq->answer) !!}
-                                </div>
-                            </details>
-                        @endforeach
-                    </div>
-                </section>
-            @endif
-        @endforeach
-        @foreach($faqs->reject(fn ($faq) => in_array($faq->id, $shown, true)) as $faq)
-            <details class="info-prose" style="padding:0">
-                <summary class="px-4 py-3 font-medium cursor-pointer">{{ $faq->question }}</summary>
-                <div class="px-4 pb-4">{!! \App\Support\HtmlCleaner::clean($faq->answer) !!}</div>
+<section class="faq-page">
+    <div class="faq-board max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        @foreach($faqs as $faq)
+            <details class="faq-item">
+                <summary>
+                    <span>{{ $faq->question }}</span>
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                </summary>
+                <div class="faq-answer">{!! \App\Support\HtmlCleaner::clean($faq->answer) !!}</div>
             </details>
         @endforeach
         @if($faqs->isEmpty())
-            <p class="info-prose">No questions are published yet.</p>
+            <p class="faq-empty">No questions are published yet.</p>
         @endif
+        <div class="info-cta">
+            <div>
+                <h2>Still need a product answer?</h2>
+                <p>Customer care can explain features, specifications, availability, and suitability before you order.</p>
+            </div>
+            <div class="info-cta-actions">
+                <a class="info-btn" href="{{ url('/contact-us') }}">Contact the shop</a>
+                <a class="info-btn is-light" href="{{ url('/products') }}">Shop products</a>
+            </div>
+        </div>
     </div>
 </section>
 @endsection
