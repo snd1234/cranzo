@@ -24,18 +24,19 @@
                 <label class="form-label">Category <span class="text-danger">*</span></label>
                 <select name="category_id" id="category_id" class="form-select @error('category_id') is-invalid @enderror" required>
                     <option value="">Select category</option>
-                    @foreach($categories as $category)
-                        <option value="{{ $category->id }}" @selected((string) $selectedCategory === (string) $category->id)>{{ $category->name }}</option>
+                    @foreach($categories->where('status', 1) as $category)
+                        <option value="{{ $category->id }}" data-kind="{{ \App\Support\CatalogueAssignment::kind($category->name) }}" @selected((string) $selectedCategory === (string) $category->id)>{{ $category->name }}</option>
                     @endforeach
                 </select>
             </div>
-            <div class="col-md-4 mb-2">
-                <label class="form-label">Subcategory <span class="text-danger">*</span></label>
-                <select name="sub_category_id" id="sub_category_id" class="form-select @error('sub_category_id') is-invalid @enderror" required>
+            <div class="col-md-4 mb-2" id="subcategory-wrap">
+                <label class="form-label">Subcategory <span class="text-danger" id="subcategory-required">*</span></label>
+                <select name="sub_category_id" id="sub_category_id" class="form-select @error('sub_category_id') is-invalid @enderror">
                     <option value="">Select subcategory</option>
                 </select>
+                @error('sub_category_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
             </div>
-            <div class="col-md-4 mb-2">
+            <div class="col-md-4 mb-2" id="ternary-wrap">
                 <label class="form-label">Ternary category</label>
                 <select name="ternary_category_id" id="ternary_category_id" class="form-select @error('ternary_category_id') is-invalid @enderror">
                     <option value="">None</option>
@@ -61,7 +62,12 @@
             <div class="col-md-3 mb-2"><label class="form-label">Width</label><input name="width" class="form-control" value="{{ old('width', $product->width ?? '') }}"></div>
             <div class="col-md-3 mb-2"><label class="form-label">Height</label><input name="height" class="form-control" value="{{ old('height', $product->height ?? '') }}"></div>
             <div class="col-md-3 mb-2"><label class="form-label">Unit</label><input name="m_unit" class="form-control" value="{{ old('m_unit', $product->m_unit ?? '') }}"></div>
-            <div class="col-md-3 mb-2"><label class="form-label">GST % (optional)</label><input name="gst_rate" class="form-control" value="{{ old('gst_rate', $product->gst_rate ?? '') }}" placeholder="Blank uses the store GST rate"></div>
+            <div class="col-md-3 mb-2"><label class="form-label">GST %</label><input name="gst_rate" type="number" step="0.01" min="0" max="100" class="form-control @error('gst_rate') is-invalid @enderror" value="{{ old('gst_rate', $product->gst_rate ?? '') }}"></div>
+            <div class="col-md-3 mb-2"><label class="form-label">HSN number</label><input name="hsn_number" class="form-control @error('hsn_number') is-invalid @enderror" value="{{ old('hsn_number', $product->hsn_number ?? '') }}" maxlength="16"></div>
+        </div>
+        <div class="mb-2">
+            <label class="form-label">Product information</label>
+            <textarea name="product_information" id="product_information" class="form-control @error('product_information') is-invalid @enderror" rows="6">{{ old('product_information', $product->product_information ?? '') }}</textarea>
         </div>
         <div class="mb-2">
             <label class="form-label">Highlights</label>
@@ -130,22 +136,135 @@
         @endif
     </div>
 </div>
-<script src="https://cdn.ckeditor.com/ckeditor5/39.0.1/classic/ckeditor.js"></script>
+<link rel="stylesheet" href="https://cdn.ckeditor.com/ckeditor5/43.3.1/ckeditor5.css">
+<style>
+    .ck-editor__editable { min-height: 220px; }
+    .product-editor-count { margin-top: 0.25rem; }
+</style>
+<script type="importmap">
+{
+    "imports": {
+        "ckeditor5": "https://cdn.ckeditor.com/ckeditor5/43.3.1/ckeditor5.js",
+        "ckeditor5/": "https://cdn.ckeditor.com/ckeditor5/43.3.1/"
+    }
+}
+</script>
+<script type="module">
+import {
+    ClassicEditor, Essentials, Paragraph, Bold, Italic, Underline, Strikethrough, Code, Subscript, Superscript,
+    Heading, Font, Highlight, Alignment, List, ListProperties, TodoList, Indent, IndentBlock,
+    Link, AutoLink, BlockQuote, CodeBlock, HorizontalLine, RemoveFormat,
+    SpecialCharacters, SpecialCharactersEssentials,
+    Table, TableToolbar, TableProperties, TableCellProperties, TableCaption, TableColumnResize,
+    Image, ImageCaption, ImageStyle, ImageToolbar, ImageUpload, ImageInsert, ImageResize, AutoImage, LinkImage, Base64UploadAdapter,
+    MediaEmbed, PasteFromOffice, Autoformat, TextTransformation,
+    FindAndReplace, SelectAll, ShowBlocks, SourceEditing, GeneralHtmlSupport, HtmlEmbed, PageBreak, WordCount
+} from 'ckeditor5';
+
+const editorConfig = {
+    licenseKey: 'GPL',
+    plugins: [
+        Essentials, Paragraph, Bold, Italic, Underline, Strikethrough, Code, Subscript, Superscript,
+        Heading, Font, Highlight, Alignment, List, ListProperties, TodoList, Indent, IndentBlock,
+        Link, AutoLink, BlockQuote, CodeBlock, HorizontalLine, RemoveFormat,
+        SpecialCharacters, SpecialCharactersEssentials,
+        Table, TableToolbar, TableProperties, TableCellProperties, TableCaption, TableColumnResize,
+        Image, ImageCaption, ImageStyle, ImageToolbar, ImageUpload, ImageInsert, ImageResize, AutoImage, LinkImage, Base64UploadAdapter,
+        MediaEmbed, PasteFromOffice, Autoformat, TextTransformation,
+        FindAndReplace, SelectAll, ShowBlocks, SourceEditing, GeneralHtmlSupport, HtmlEmbed, PageBreak, WordCount
+    ],
+    toolbar: {
+        shouldNotGroupWhenFull: true,
+        items: [
+            'undo', 'redo', '|', 'sourceEditing', 'showBlocks', 'findAndReplace', 'selectAll', '|',
+            'heading', '|', 'bold', 'italic', 'underline', 'strikethrough', 'code', 'subscript', 'superscript', 'removeFormat', '|',
+            'fontSize', 'fontFamily', 'fontColor', 'fontBackgroundColor', 'highlight', '|',
+            'alignment', '|', 'bulletedList', 'numberedList', 'todoList', 'outdent', 'indent', '|',
+            'link', 'insertImage', 'mediaEmbed', 'insertTable', 'blockQuote', 'codeBlock', 'horizontalLine', 'specialCharacters', 'pageBreak', 'htmlEmbed'
+        ]
+    },
+    heading: {
+        options: [
+            { model: 'paragraph', title: 'Paragraph', class: 'ck-heading_paragraph' },
+            { model: 'heading2', view: 'h2', title: 'Heading 2', class: 'ck-heading_heading2' },
+            { model: 'heading3', view: 'h3', title: 'Heading 3', class: 'ck-heading_heading3' },
+            { model: 'heading4', view: 'h4', title: 'Heading 4', class: 'ck-heading_heading4' }
+        ]
+    },
+    table: {
+        contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells', 'tableProperties', 'tableCellProperties', 'toggleTableCaption']
+    },
+    image: {
+        toolbar: ['imageStyle:wrapText', 'imageStyle:breakText', '|', 'toggleImageCaption', 'imageTextAlternative', '|', 'resizeImage']
+    },
+    link: { addTargetToExternalLinks: true, defaultProtocol: 'https://' },
+    list: { properties: { styles: true, startIndex: true, reversed: true } },
+    htmlSupport: {
+        allow: [
+            {
+                name: /^(p|h2|h3|h4|ul|ol|li|a|span|mark|div|blockquote|pre|code|figure|figcaption|table|thead|tbody|tfoot|tr|th|td|caption|colgroup|col|img|hr)$/,
+                attributes: true,
+                classes: true,
+                styles: true
+            }
+        ]
+    }
+};
+
+['#description', '#product_highlights', '#product_information'].forEach(selector => {
+    const element = document.querySelector(selector);
+    if (!element) {
+        return;
+    }
+    const count = document.createElement('div');
+    count.className = 'product-editor-count text-muted small';
+    element.insertAdjacentElement('afterend', count);
+    ClassicEditor.create(element, editorConfig).then(editor => {
+        const wordCount = editor.plugins.get('WordCount');
+        count.textContent = wordCount.words + ' words';
+        wordCount.on('update', (event, stats) => {
+            count.textContent = stats.words + ' words';
+        });
+    }).catch(error => {
+        console.error(error);
+        count.remove();
+    });
+});
+</script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const subcategories = @json($subcategories);
     const ternaries = @json($ternaryCategories);
+    const savedSubcategory = @json($currentSubcategory ?? null);
     const category = document.getElementById('category_id');
     const subcategory = document.getElementById('sub_category_id');
     const ternary = document.getElementById('ternary_category_id');
+    const subcategoryWrap = document.getElementById('subcategory-wrap');
+    const ternaryWrap = document.getElementById('ternary-wrap');
+    const subcategoryRequired = document.getElementById('subcategory-required');
     const selectedSub = @json((string) $selectedSubcategory);
     const selectedTernary = @json((string) $selectedTernary);
 
+    function categoryKind() {
+        const option = category.options[category.selectedIndex];
+        return option ? (option.dataset.kind || '') : '';
+    }
     function fillSubcategories(preferred) {
         subcategory.innerHTML = '<option value="">Select subcategory</option>';
-        subcategories.filter(row => String(row.category_id) === category.value).forEach(row => {
+        const kind = categoryKind();
+        subcategories.filter(row => String(row.category_id) === String(category.value)).forEach(row => {
+            const carRange = ['interior', 'exterior'].includes(String(row.name).toLowerCase());
+            if (kind === 'car' && !carRange && String(row.id) !== String(preferred)) {
+                return;
+            }
             subcategory.add(new Option(row.name, row.id, false, String(row.id) === String(preferred)));
         });
+        if (preferred && ![...subcategory.options].some(option => option.value === String(preferred))) {
+            const label = savedSubcategory && String(savedSubcategory.id) === String(preferred) && savedSubcategory.name
+                ? savedSubcategory.name
+                : 'Current subcategory';
+            subcategory.add(new Option(label, preferred, true, true));
+        }
         fillTernaries();
     }
     function fillTernaries() {
@@ -155,11 +274,26 @@ document.addEventListener('DOMContentLoaded', function () {
             ternary.add(new Option(row.ternary_title, row.ternary_id, false, String(row.ternary_id) === String(current)));
         });
     }
+    function applyCategory(preferred) {
+        const bike = categoryKind() === 'bike';
+        subcategoryWrap.hidden = bike;
+        ternaryWrap.hidden = bike;
+        subcategory.disabled = bike;
+        ternary.disabled = bike;
+        subcategory.required = !bike;
+        subcategoryRequired.hidden = bike;
+        if (bike) {
+            subcategory.value = '';
+            ternary.value = '';
+            return;
+        }
+        fillSubcategories(preferred);
+    }
     category.addEventListener('change', function () {
-        fillSubcategories('');
+        applyCategory('');
     });
     subcategory.addEventListener('change', fillTernaries);
-    fillSubcategories(selectedSub);
+    applyCategory(selectedSub);
 
     const title = document.getElementById('product_title');
     const slug = document.getElementById('slug');
@@ -169,13 +303,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
     slug.addEventListener('input', function () { this.dataset.touched = '1'; });
-
-    ['#description', '#product_highlights'].forEach(selector => {
-        const element = document.querySelector(selector);
-        if (element && window.ClassicEditor) {
-            ClassicEditor.create(element).catch(() => {});
-        }
-    });
 
     const input = document.getElementById('productImages');
     const preview = document.getElementById('imagePreview');

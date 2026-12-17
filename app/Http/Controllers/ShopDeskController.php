@@ -2,10 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\GstSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class ShopDeskController extends Controller
 {
@@ -141,11 +139,74 @@ class ShopDeskController extends Controller
         return back()->with('success', 'Return request updated. No payment was sent.');
     }
 
-    public function reviews()
+    public function reviews(Request $request)
     {
-        $reviews = DB::table('reviews')->orderByDesc('review_id')->paginate(20);
+        $productId = (int) $request->query('product_id');
+        $rating = (int) $request->query('rating');
+        $status = (string) $request->query('status', '');
 
-        return view('admin.shop.reviews', compact('reviews'));
+        $query = DB::table('reviews')
+            ->leftJoin('users', 'users.id', '=', 'reviews.user_id')
+            ->leftJoin('product', 'product.id', '=', 'reviews.product_id')
+            ->select(
+                'reviews.*',
+                'users.first_name',
+                'users.last_name',
+                'users.username',
+                'product.product_title'
+            );
+
+        if ($productId > 0) {
+            $query->where('reviews.product_id', $productId);
+        }
+        if ($rating >= 1 && $rating <= 5) {
+            $query->where('reviews.rating', $rating);
+        }
+        if (in_array($status, ['0', '1', '2'], true)) {
+            $query->where('reviews.status', (int) $status);
+        }
+
+        $reviews = $query->orderByDesc('reviews.review_id')->paginate(20)->withQueryString();
+        $products = DB::table('reviews')
+            ->leftJoin('product', 'product.id', '=', 'reviews.product_id')
+            ->select('reviews.product_id', 'product.product_title')
+            ->distinct()
+            ->orderBy('product.product_title')
+            ->get();
+
+        return view('admin.shop.reviews', compact('reviews', 'products', 'productId', 'rating', 'status'));
+    }
+
+    public function updateReview(Request $request, int $review)
+    {
+        $data = $request->validate([
+            'action' => ['required', 'in:approve,reject,publish,unpublish,delete'],
+        ]);
+        $row = DB::table('reviews')->where('review_id', $review)->first();
+        abort_unless($row, 404);
+
+        if ($data['action'] === 'delete') {
+            DB::table('reviews')->where('review_id', $review)->delete();
+            $this->deleteReviewImage($row->image ?? null);
+
+            return back()->with('success', 'Review deleted.');
+        }
+
+        $status = match ($data['action']) {
+            'approve', 'publish' => 1,
+            'reject' => 2,
+            default => 0,
+        };
+        DB::table('reviews')->where('review_id', $review)->update(['status' => $status]);
+
+        $message = match ($data['action']) {
+            'approve' => 'Review approved and published.',
+            'publish' => 'Review published.',
+            'reject' => 'Review rejected.',
+            default => 'Review unpublished.',
+        };
+
+        return back()->with('success', $message);
     }
 
     public function reviewStatus(int $review)
@@ -172,57 +233,14 @@ class ShopDeskController extends Controller
         return back()->with('success', 'Marked as reviewed. No message was sent.');
     }
 
-    public function gst()
+    private function deleteReviewImage(?string $name): void
     {
-        $this->gstAdmin();
-        $setting = Schema::hasTable('gst_settings') ? DB::table('gst_settings')->orderBy('id')->first() : null;
-        $states = Schema::hasTable('state')
-            ? DB::table('state')->orderBy('state_name')->get()
-            : collect();
-
-        return view('admin.shop.gst', compact('setting', 'states'));
-    }
-
-    public function updateGst(Request $request)
-    {
-        $this->gstAdmin();
-        abort_unless(Schema::hasTable('gst_settings'), 404);
-        $data = $request->validate([
-            'enabled' => ['nullable', 'boolean'],
-            'rate' => ['nullable', 'numeric', 'min:0.01', 'max:100'],
-            'prices_include_gst' => ['nullable', 'boolean'],
-            'business_state_id' => ['nullable', 'integer'],
-        ]);
-        $enabled = $request->boolean('enabled');
-        if ($enabled && ($data['rate'] ?? null) === null) {
-            return back()->withErrors(['rate' => 'Enter the GST percent before turning GST on.'])->withInput();
+        if (! $name) {
+            return;
         }
-        if (! empty($data['business_state_id']) && Schema::hasTable('state') && ! DB::table('state')->where('id', $data['business_state_id'])->exists()) {
-            return back()->withErrors(['business_state_id' => 'Choose a state from the list.'])->withInput();
+        $path = public_path('uploads/reviews/'.basename($name));
+        if (is_file($path)) {
+            unlink($path);
         }
-
-        $row = DB::table('gst_settings')->orderBy('id')->first();
-        $payload = [
-            'enabled' => $enabled ? 1 : 0,
-            'rate' => $enabled ? $data['rate'] : ($data['rate'] ?? $row->rate ?? null),
-            'prices_include_gst' => $request->boolean('prices_include_gst') ? 1 : 0,
-            'business_state_id' => $data['business_state_id'] ?: null,
-            'updated_at' => now(),
-        ];
-        if ($row) {
-            DB::table('gst_settings')->where('id', $row->id)->update($payload);
-        } else {
-            $payload['created_at'] = now();
-            DB::table('gst_settings')->insert($payload);
-        }
-        GstSettings::forget();
-
-        return back()->with('success', $enabled ? 'GST is on. The shop now uses this rate.' : 'GST is off. The shop will not add or show a store GST rate.');
-    }
-
-    private function gstAdmin(): void
-    {
-        $role = (int) (auth('admin')->user()->role ?? 1);
-        abort_unless(in_array($role, [1, 2], true), 403);
     }
 }

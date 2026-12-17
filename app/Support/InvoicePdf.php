@@ -19,7 +19,7 @@ class InvoicePdf
         }
 
         $content = self::page($invoice, $jpeg !== null);
-        $resources = "<< /Font << /F1 5 0 R /F2 6 0 R >>".($jpeg !== null ? " /XObject << /Im1 7 0 R >>" : '')." >>";
+        $resources = '<< /Font << /F1 5 0 R /F2 6 0 R >>'.($jpeg !== null ? ' /XObject << /Im1 7 0 R >>' : '').' >>';
         $objects = [
             "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
             "2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n",
@@ -51,83 +51,237 @@ class InvoicePdf
 
     private static function page(array $invoice, bool $logo): string
     {
-        $ink = [0.106, 0.086, 0.075];
-        $gold = [0.784, 0.627, 0.310];
-        $muted = [0.42, 0.40, 0.38];
-        $stream = sprintf("%.3f %.3f %.3f rg\n0 734 595 108 re f\n", $ink[0], $ink[1], $ink[2]);
-        $stream .= sprintf("%.3f %.3f %.3f rg\n0 730 595 4 re f\n", $gold[0], $gold[1], $gold[2]);
+        $ink = [0.12, 0.12, 0.12];
+        $muted = [0.35, 0.35, 0.35];
+        $line = [0.75, 0.75, 0.75];
+        $stream = '';
+        $y = 800;
         if ($logo) {
-            $stream .= "q\n92 0 0 92 28 742 cm\n/Im1 Do\nQ\n";
+            $stream .= "q\n56 0 0 56 28 746 cm\n/Im1 Do\nQ\n";
+            $stream .= self::text('F2', 16, 96, 786, 'Tax Invoice', $ink);
+            $stream .= self::text('F1', 8, 96, 768, 'Original for recipient', $muted);
+            $y = 734;
+        } else {
+            $stream .= self::text('F2', 16, 28, $y, 'Tax Invoice', $ink);
+            $y -= 16;
+            $stream .= self::text('F1', 8, 28, $y, 'Original for recipient', $muted);
         }
-        $stream .= self::right('F2', 18, 560, 804, 'INVOICE', [1, 1, 1]);
-        $stream .= self::right('F1', 10, 560, 784, self::clip((string) ($invoice['number'] ?? ''), 24), $gold);
-        $stream .= self::right('F1', 9, 560, 766, self::clip((string) ($invoice['date'] ?? ''), 24), [0.86, 0.84, 0.80]);
+        $y -= 18;
+        $stream .= self::rule(28, $y + 10, 567, $line);
 
-        $stream .= "0.965 0.957 0.945 rg\n36 612 250 96 re f\n";
-        $stream .= "0.965 0.957 0.945 rg\n310 612 249 96 re f\n";
-        $stream .= self::text('F2', 8, 48, 688, 'BILL TO', $gold);
-        $y = 670;
-        foreach (array_slice($invoice['bill_to'] ?? [], 0, 4) as $index => $line) {
-            $stream .= self::text($index === 0 ? 'F2' : 'F1', $index === 0 ? 11 : 9, 48, $y, self::clip($line, 36), $index === 0 ? $ink : $muted);
+        $sellerTop = $y;
+        $stream .= self::text('F2', 8, 28, $y, 'Sold by', $muted);
+        $y -= 14;
+        $stream .= self::text('F2', 11, 28, $y, self::clip((string) ($invoice['seller_name'] ?? 'cranzo.co.in'), 42), $ink);
+        $y -= 13;
+        foreach ($invoice['seller_lines'] ?? [] as $sellerLine) {
+            $stream .= self::text('F1', 9, 28, $y, self::clip((string) $sellerLine, 52), $ink);
+            $y -= 12;
+        }
+        if (! empty($invoice['gstin'])) {
+            $stream .= self::text('F1', 9, 28, $y, 'GST Registration No: '.$invoice['gstin'], $ink);
+            $y -= 12;
+        }
+        $sellerBottom = $y;
+
+        $meta = [
+            ['Order Number', (string) ($invoice['order_number'] ?? '')],
+            ['Order Date', (string) ($invoice['order_date'] ?? '')],
+            ['Invoice Number', (string) ($invoice['invoice_number'] ?? '')],
+            ['Invoice Date', (string) ($invoice['invoice_date'] ?? '')],
+        ];
+        $metaY = $sellerTop;
+        foreach ($meta as [$label, $value]) {
+            $stream .= self::text('F1', 8, 330, $metaY, $label, $muted);
+            $stream .= self::text('F2', 9, 420, $metaY, self::clip($value, 24), $ink);
+            $metaY -= 14;
+        }
+
+        $y = min($sellerBottom, $metaY) - 8;
+        $stream .= self::rule(28, $y + 6, 567, $line);
+        $boxTop = $y - 8;
+        $stream .= self::text('F2', 8, 28, $boxTop, 'Billing address', $muted);
+        $stream .= self::text('F2', 8, 310, $boxTop, 'Shipping address', $muted);
+        $billY = $boxTop - 14;
+        foreach (array_slice($invoice['billing'] ?? [], 0, 5) as $index => $addressLine) {
+            $stream .= self::text($index === 0 ? 'F2' : 'F1', 9, 28, $billY, self::clip((string) $addressLine, 42), $ink);
+            $billY -= 12;
+        }
+        $shipY = $boxTop - 14;
+        foreach (array_slice($invoice['shipping'] ?? [], 0, 5) as $index => $addressLine) {
+            $stream .= self::text($index === 0 ? 'F2' : 'F1', 9, 310, $shipY, self::clip((string) $addressLine, 48), $ink);
+            $shipY -= 12;
+        }
+        $y = min($billY, $shipY) - 16;
+
+        $columns = [
+            ['Sl.', 28, false],
+            ['Description', 46, false],
+            ['Unit Price', 292, true],
+            ['Qty', 322, true],
+            ['Net Amt', 378, true],
+            ['Tax %', 418, true],
+            ['Type', 468, true],
+            ['Tax Amt', 520, true],
+            ['Total', 567, true],
+        ];
+        $stream .= sprintf("0.94 0.94 0.94 rg\n28 %d 539 18 re f\n", $y - 4);
+        foreach ($columns as [$label, $x, $alignRight]) {
+            $stream .= $alignRight
+                ? self::right('F2', 7, $x, $y, $label, $ink)
+                : self::text('F2', 7, $x, $y, $label, $ink);
+        }
+        $y -= 8;
+        $stream .= self::rule(28, $y, 567, $line);
+        $y -= 14;
+
+        $taxTotal = 0.0;
+        $grand = 0.0;
+        foreach (array_slice($invoice['lines'] ?? [], 0, 8) as $index => $item) {
+            $title = self::wrap((string) ($item['title'] ?? ''), 38);
+            $metaLine = trim(implode('  ', array_filter([
+                ! empty($item['sku']) ? 'SKU '.$item['sku'] : '',
+                ! empty($item['hsn']) ? 'HSN:'.$item['hsn'] : '',
+            ])));
+            $rowTop = $y;
+            $stream .= self::text('F1', 8, 28, $rowTop, (string) ($index + 1), $ink);
+            $lineY = $rowTop;
+            foreach (array_slice($title, 0, 2) as $part) {
+                $stream .= self::text('F1', 8, 48, $lineY, $part, $ink);
+                $lineY -= 11;
+            }
+            if ($metaLine !== '') {
+                $stream .= self::text('F1', 7, 48, $lineY, self::clip($metaLine, 42), $muted);
+                $lineY -= 11;
+            }
+            $stream .= self::right('F1', 7, 292, $rowTop, self::money($item['unit_price'] ?? 0), $ink);
+            $stream .= self::right('F1', 7, 322, $rowTop, (string) ($item['qty'] ?? ''), $ink);
+            $stream .= self::right('F1', 7, 378, $rowTop, self::money($item['net'] ?? 0), $ink);
+            $stream .= self::right('F1', 7, 418, $rowTop, (string) ($item['tax_rate'] ?? ''), $ink);
+            $stream .= self::right('F1', 7, 468, $rowTop, (string) ($item['tax_type'] ?? ''), $ink);
+            $stream .= self::right('F1', 7, 520, $rowTop, self::money($item['tax_amount'] ?? 0), $ink);
+            $stream .= self::right('F2', 7, 567, $rowTop, self::money($item['total'] ?? 0), $ink);
+            $taxTotal += (float) ($item['tax_amount'] ?? 0);
+            $grand += (float) ($item['total'] ?? 0);
+            $y = $lineY - 4;
+            $stream .= self::rule(28, $y + 8, 567, $line);
+            $y -= 8;
+        }
+
+        if ((float) ($invoice['discount'] ?? 0) > 0) {
+            $stream .= self::right('F1', 8, 468, $y, 'Discount', $muted);
+            $stream .= self::right('F1', 8, 567, $y, self::money($invoice['discount']), $ink);
             $y -= 14;
         }
 
-        $facts = [
-            ['Payment', (string) ($invoice['payment'] ?? '')],
-            ['Order status', (string) ($invoice['status'] ?? '')],
-        ];
-        $factY = 670;
-        foreach ($facts as [$label, $value]) {
-            $stream .= self::text('F1', 8, 322, $factY, strtoupper($label), $gold);
-            $stream .= self::text('F2', 10, 322, $factY - 13, self::clip($value, 28), $ink);
-            $factY -= 32;
-        }
+        $stream .= self::right('F2', 9, 468, $y, 'TOTAL', $ink);
+        $stream .= self::right('F2', 8, 520, $y, self::money($invoice['tax_total'] ?? $taxTotal), $ink);
+        $stream .= self::right('F2', 9, 567, $y, self::money($invoice['total'] ?? $grand), $ink);
+        $y -= 18;
+        $stream .= self::rule(28, $y + 10, 567, $line);
+        $y -= 6;
 
-        $tableTop = 572;
-        $stream .= sprintf("%.3f %.3f %.3f rg\n36 %d 523 24 re f\n", $ink[0], $ink[1], $ink[2], $tableTop);
-        $stream .= self::text('F2', 8, 48, $tableTop + 8, 'ITEM', [1, 1, 1]);
-        $stream .= self::text('F2', 8, 330, $tableTop + 8, 'QTY', [1, 1, 1]);
-        $stream .= self::text('F2', 8, 390, $tableTop + 8, 'RATE', [1, 1, 1]);
-        $stream .= self::text('F2', 8, 480, $tableTop + 8, 'AMOUNT', [1, 1, 1]);
+        $stream .= self::text('F2', 8, 28, $y, 'Amount in words', $muted);
+        $y -= 12;
+        $stream .= self::text('F1', 9, 28, $y, self::clip((string) ($invoice['amount_words'] ?? ''), 90), $ink);
+        $y -= 20;
 
-        $rowY = $tableTop - 26;
-        $shade = false;
-        foreach (array_slice($invoice['lines'] ?? [], 0, 12) as $line) {
-            if ($shade) {
-                $stream .= "0.965 0.957 0.945 rg\n36 {$rowY} 523 26 re f\n";
-            }
-            $shade = ! $shade;
-            $stream .= self::text('F1', 10, 48, $rowY + 9, self::clip((string) ($line['title'] ?? ''), 42), $ink);
-            $stream .= self::text('F1', 10, 336, $rowY + 9, (string) ($line['qty'] ?? ''), $ink);
-            $stream .= self::text('F1', 10, 390, $rowY + 9, self::money($line['rate'] ?? 0), $ink);
-            $stream .= self::text('F2', 10, 480, $rowY + 9, self::money($line['amount'] ?? 0), $ink);
-            $rowY -= 26;
+        $stream .= self::text('F2', 8, 28, $y, 'Payment', $muted);
+        $y -= 13;
+        $stream .= self::text('F1', 9, 28, $y, 'Mode of payment: '.self::clip((string) ($invoice['payment_mode'] ?? ''), 40), $ink);
+        $y -= 12;
+        if (! empty($invoice['transaction_id'])) {
+            $stream .= self::text('F1', 9, 28, $y, 'Payment transaction ID: '.self::clip((string) $invoice['transaction_id'], 42), $ink);
+            $y -= 12;
         }
+        $stream .= self::text('F2', 9, 28, $y, 'Invoice value: Rs '.self::money($invoice['total'] ?? $grand), $ink);
 
-        $totals = [
-            ['Subtotal', $invoice['subtotal'] ?? 0],
-            ['Discount', $invoice['discount'] ?? 0],
-            [self::clip((string) ($invoice['tax_label'] ?? 'GST'), 26), $invoice['tax'] ?? 0],
-        ];
-        $totalY = $rowY - 18;
-        foreach ($totals as [$label, $amount]) {
-            $stream .= self::text('F1', 10, 360, $totalY, $label, $muted);
-            $stream .= self::text('F1', 10, 480, $totalY, self::money($amount), $ink);
-            $totalY -= 16;
-        }
-        $stream .= sprintf("%.3f %.3f %.3f rg\n348 %d 211 28 re f\n", $ink[0], $ink[1], $ink[2], $totalY - 6);
-        $stream .= self::text('F2', 11, 360, $totalY + 3, 'Total', [1, 1, 1]);
-        $stream .= self::text('F2', 11, 470, $totalY + 3, self::money($invoice['total'] ?? 0), $gold);
-
-        $noteY = max(64, $totalY - 36);
-        foreach ($invoice['notes'] ?? [] as $note) {
-            $stream .= self::text('F1', 8, 36, $noteY, self::clip($note, 108), $muted);
-            $noteY -= 12;
-        }
-        $stream .= sprintf("%.3f %.3f %.3f rg\n0 0 595 36 re f\n", $ink[0], $ink[1], $ink[2]);
-        $stream .= self::text('F1', 9, 36, 14, 'cranzo.in  ·  Car and bike accessories', $gold);
+        $stream .= self::rule(28, 48, 567, $line);
+        $stream .= self::text('F1', 8, 28, 34, 'www.cranzo.co.in', $muted);
+        $stream .= self::right('F1', 8, 567, 34, 'Page 1 of 1', $muted);
 
         return $stream;
+    }
+
+    public static function amountInWords(float $amount): string
+    {
+        $rupees = (int) floor($amount + 0.001);
+        $paise = (int) round(($amount - $rupees) * 100);
+        if ($paise === 100) {
+            $rupees++;
+            $paise = 0;
+        }
+        $text = self::indian($rupees);
+        if ($paise > 0) {
+            $text .= ' and '.self::indian($paise).' Paise';
+        }
+
+        return $text.' only';
+    }
+
+    private static function indian(int $number): string
+    {
+        if ($number === 0) {
+            return 'Zero';
+        }
+        $ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+        $tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+        $chunk = function (int $value) use ($ones, $tens): string {
+            if ($value < 20) {
+                return $ones[$value];
+            }
+            $ten = $tens[intdiv($value, 10)];
+            $one = $value % 10;
+
+            return $one ? $ten.'-'.strtolower($ones[$one]) : $ten;
+        };
+        $parts = [];
+        foreach ([['Crore', 10000000], ['Lakh', 100000], ['Thousand', 1000]] as [$label, $size]) {
+            $count = intdiv($number, $size);
+            $number %= $size;
+            if ($count) {
+                $parts[] = $chunk($count).' '.$label;
+            }
+        }
+        $hundred = intdiv($number, 100);
+        $number %= 100;
+        if ($hundred) {
+            $parts[] = $ones[$hundred].' Hundred';
+        }
+        if ($number) {
+            $parts[] = $chunk($number);
+        }
+
+        return implode(' ', $parts);
+    }
+
+    private static function rule(float $x1, float $y, float $x2, array $rgb): string
+    {
+        return sprintf("%.3f %.3f %.3f RG\n0.6 w\n%.2f %.2f m %.2f %.2f l S\n", $rgb[0], $rgb[1], $rgb[2], $x1, $y, $x2, $y);
+    }
+
+    private static function wrap(string $value, int $width): array
+    {
+        $value = trim(preg_replace('/\s+/', ' ', $value) ?? '');
+        if ($value === '') {
+            return [''];
+        }
+        $lines = [];
+        $line = '';
+        foreach (explode(' ', $value) as $word) {
+            $next = $line === '' ? $word : $line.' '.$word;
+            if (strlen($next) > $width && $line !== '') {
+                $lines[] = $line;
+                $line = $word;
+            } else {
+                $line = $next;
+            }
+        }
+        if ($line !== '') {
+            $lines[] = $line;
+        }
+
+        return $lines === [] ? [''] : $lines;
     }
 
     private static function text(string $font, int $size, float $x, float $y, string $value, array $rgb = [0.06, 0.09, 0.16]): string
@@ -147,14 +301,14 @@ class InvoicePdf
 
     private static function right(string $font, int $size, float $right, float $y, string $value, array $rgb = [0.06, 0.09, 0.16]): string
     {
-        $x = $right - (strlen($value) * $size * 0.52);
+        $x = $right - (strlen($value) * $size * 0.5);
 
-        return self::text($font, $size, $x, $y, $value, $rgb);
+        return self::text($font, $size, max(28, $x), $y, $value, $rgb);
     }
 
     private static function money(mixed $amount): string
     {
-        return 'Rs '.number_format((float) $amount, 2);
+        return number_format((float) $amount, 2);
     }
 
     private static function clip(string $value, int $length): string

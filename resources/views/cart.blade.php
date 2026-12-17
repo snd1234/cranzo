@@ -87,9 +87,6 @@
                 <h2 class="text-lg font-semibold text-[#1b1613]">Order summary</h2>
                 <p class="mt-4 flex justify-between text-sm"><span>Subtotal</span><span>₹{{ number_format($quote['subtotal'], 0) }}</span></p>
                 <p class="mt-2 flex justify-between text-sm"><span>Discount</span><span>₹{{ number_format($quote['discount'], 0) }}</span></p>
-                @if(($quote['tax_label'] ?? '') !== 'GST not configured')
-                    <p class="mt-2 flex justify-between text-sm"><span>{{ $quote['tax_label'] }}</span><span>₹{{ number_format($quote['tax'], 0) }}</span></p>
-                @endif
                 <p class="cart-total"><span>Total</span><strong>₹{{ number_format($quote['total'], 0) }}</strong></p>
                 <p class="text-sm text-stone-500 mt-3">Cash on delivery is available. The payable total is confirmed at checkout.</p>
                 {{-- Coupon entry is hidden until coupons are ready to offer.

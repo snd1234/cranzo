@@ -26,6 +26,27 @@
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                 @endif
+                <form method="get" action="{{ route('product.index') }}" class="row g-3 align-items-end mb-4">
+                    <div class="col-md-4">
+                        <label for="filter_category_id" class="form-label">Category</label>
+                        <select name="category_id" id="filter_category_id" class="form-select">
+                            <option value="">All categories</option>
+                            @foreach($categories as $category)
+                                <option value="{{ $category->id }}" data-kind="{{ \App\Support\CatalogueAssignment::kind($category->name) }}" @selected($categoryId === (int) $category->id)>{{ $category->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-4" id="filter-subcategory-wrap">
+                        <label for="filter_sub_category_id" class="form-label">Subcategory</label>
+                        <select name="sub_category_id" id="filter_sub_category_id" class="form-select">
+                            <option value="">All subcategories</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Filter</button>
+                        <a href="{{ route('product.index') }}" class="btn btn-outline-secondary">Clear</a>
+                    </div>
+                </form>
                 <div class="table-responsive">
                     <table id="datatablesSimple" class="table table-hover mb-0">
                         <thead class="table-light">
@@ -82,4 +103,34 @@
         </div>
     </div>
 </main>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const subcategories = @json($subcategoryOptions);
+    const category = document.getElementById('filter_category_id');
+    const subcategory = document.getElementById('filter_sub_category_id');
+    const wrap = document.getElementById('filter-subcategory-wrap');
+    const selectedSub = @json((string) $subcategoryId);
+
+    function fillSubcategories(preferred) {
+        const option = category.options[category.selectedIndex];
+        const bike = option && option.dataset.kind === 'bike';
+        wrap.hidden = bike;
+        subcategory.disabled = bike;
+        subcategory.innerHTML = '<option value="">All subcategories</option>';
+        if (bike) {
+            return;
+        }
+        subcategories
+            .filter(row => !category.value || String(row.category_id) === String(category.value))
+            .forEach(row => {
+                subcategory.add(new Option(row.name, row.id, false, String(row.id) === String(preferred)));
+            });
+    }
+
+    category.addEventListener('change', function () {
+        fillSubcategories('');
+    });
+    fillSubcategories(selectedSub);
+});
+</script>
 @endsection

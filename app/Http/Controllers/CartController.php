@@ -207,6 +207,9 @@ class CartController extends BaseController
             $query->where('color_id', $colorId);
         }
         $stock = (int) $query->sum('product_quantity');
+        if ($stock < 1) {
+            throw ValidationException::withMessages(['product_id' => 'This product is out of stock.']);
+        }
         if ($stock < $qty) {
             throw ValidationException::withMessages(['quantity' => 'Only '.$stock.' units are available.']);
         }

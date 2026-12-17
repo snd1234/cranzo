@@ -118,7 +118,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 @endif
                 <div class="p-5">
                     <h3 class="font-semibold">{{ $category->name }}</h3>
-                    <p class="text-sm text-stone-500 mt-2">{{ $category->subcategories->count() }} {{ \Illuminate\Support\Str::plural('range', $category->subcategories->count()) }}</p>
+                    @php $visibleRanges = \App\Support\CatalogueAssignment::visibleSubcategories($category); @endphp
+                    <p class="text-sm text-stone-500 mt-2">{{ $visibleRanges->isEmpty() ? 'Browse products' : $visibleRanges->count().' '.\Illuminate\Support\Str::plural('range', $visibleRanges->count()) }}</p>
                 </div>
             </a>
         @endforeach

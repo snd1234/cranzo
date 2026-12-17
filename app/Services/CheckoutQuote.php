@@ -126,14 +126,16 @@ class CheckoutQuote
         }
         $amount = 0.0;
         $labels = [];
-        $included = GstSettings::included();
+        $included = true;
         foreach ($items as $item) {
             $share = ($item->line_total / $subtotal) * $discount;
             $line = GstSettings::line(max(0, $item->line_total - $share), $item->gst_rate ?? null, $stateId);
-            $amount += $line['amount'];
-            if ($line['label'] !== 'GST not configured') {
-                $labels[$line['label']] = true;
+            if ($line['label'] === 'GST not configured') {
+                continue;
             }
+            $amount += $line['amount'];
+            $labels[$line['label']] = true;
+            $included = $included && ! empty($line['included']);
         }
         if ($labels === []) {
             return ['amount' => 0.0, 'label' => 'GST not configured', 'included' => false];

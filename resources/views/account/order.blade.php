@@ -8,10 +8,30 @@
 </div>
 <div class="mt-6 bg-white border border-stone-200 rounded-xl p-5">
     @foreach($details as $line)
-        <p class="flex justify-between gap-3 py-2 border-b border-stone-100">
-            <span>{{ $line->product_title }} × {{ $line->order_quantity }}</span>
-            <span>₹{{ $line->amount_per_item }}</span>
-        </p>
+        <div class="flex items-center justify-between gap-3 py-3 border-b border-stone-100">
+            <div class="flex items-center gap-3 min-w-0">
+                @if(! empty($line->product_url))
+                    <a href="{{ $line->product_url }}" class="shrink-0">
+                @endif
+                @if(! empty($line->image_url))
+                    <img src="{{ $line->image_url }}" alt="{{ $line->product_title }}" class="h-16 w-16 shrink-0 rounded-lg border border-stone-200 bg-white object-contain p-1">
+                @else
+                    <span class="h-16 w-16 shrink-0 rounded-lg border border-stone-200 bg-stone-50"></span>
+                @endif
+                @if(! empty($line->product_url))
+                    </a>
+                @endif
+                <span class="min-w-0">
+                    @if(! empty($line->product_url))
+                        <a href="{{ $line->product_url }}" class="text-slate-900 hover:text-blue-700">{{ $line->product_title }}</a>
+                    @else
+                        {{ $line->product_title }}
+                    @endif
+                    × {{ $line->order_quantity }}
+                </span>
+            </div>
+            <span class="shrink-0">₹{{ $line->amount_per_item }}</span>
+        </div>
     @endforeach
     @if($address)
         <p class="mt-4 text-sm text-stone-600">{{ $address->name }}, {{ $address->address }}, {{ $address->locality }}, {{ $address->city }} {{ $address->pincode }} {{ $state }}</p>
@@ -19,9 +39,6 @@
     <div class="flex flex-wrap gap-3 mt-5">
         <a class="border border-stone-300 rounded-full px-4 py-2" href="{{ route('account.invoice', $row->id) }}">Download invoice</a>
         <form method="post" action="{{ route('account.order.reorder', $row->id) }}">@csrf<button class="bg-stone-900 text-white rounded-full px-4 py-2" type="submit">Reorder</button></form>
-        @if(! $row->cancelled_at && (int) $row->order_status === 1 && (int) $row->payment_status === 1 && (int) $row->delivery_status === 1)
-            <form method="post" action="{{ route('account.order.cancel', $row->id) }}">@csrf<button class="border border-stone-300 rounded-full px-4 py-2" type="submit">Cancel order</button></form>
-        @endif
     </div>
     @if(! $row->cancelled_at)
         <form method="post" action="{{ route('account.returns.store', $row->id) }}" enctype="multipart/form-data" class="mt-6 bg-white border border-stone-200 rounded-xl p-5 grid gap-3">

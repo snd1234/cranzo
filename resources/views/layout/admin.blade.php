@@ -92,7 +92,7 @@
                             </nav>
                         </div>
                         @php
-                            $websiteOpen = request()->is('system-auth/*banner*') || request()->is('system-auth/cms-pages*') || request()->is('system-auth/faqs*') || request()->is('system-auth/gst');
+                            $websiteOpen = request()->is('system-auth/*banner*') || request()->is('system-auth/cms-pages*') || request()->is('system-auth/faqs*');
                             $marketingOpen = request()->is('system-auth/newsletter*');
                         @endphp
                         <a class="nav-link collapsed @if($websiteOpen) active @endif" href="#" data-bs-toggle="collapse" data-bs-target="#collapseWebsite" aria-expanded="@if($websiteOpen) true @else false @endif" aria-controls="collapseWebsite">
@@ -105,9 +105,6 @@
                                 <a class="nav-link @if(request()->is('system-auth/*banner*')) active @endif" href="{{ route('banners.index') }}">Banner Management</a>
                                 <a class="nav-link @if(request()->is('system-auth/cms-pages*')) active @endif" href="{{ route('cms.index') }}">CMS Pages</a>
                                 <a class="nav-link @if(request()->is('system-auth/faqs*')) active @endif" href="{{ route('faqs.index') }}">FAQ</a>
-                                @if(in_array((int) (auth('admin')->user()->role ?? 1), [1, 2], true))
-                                    <a class="nav-link @if(request()->is('system-auth/gst')) active @endif" href="{{ route('gst.index') }}">GST</a>
-                                @endif
                             </nav>
                         </div>
                         <a class="nav-link collapsed @if($marketingOpen) active @endif" href="#" data-bs-toggle="collapse" data-bs-target="#collapseMarketing" aria-expanded="@if($marketingOpen) true @else false @endif" aria-controls="collapseMarketing">

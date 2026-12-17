@@ -8,7 +8,9 @@
             $categoryImage = asset($categoryFile);
         }
     }
-    $ranges = $subcategories->filter(fn ($subcategory) => (int) $subcategory->category_id === (int) $category->id);
+    $ranges = $subcategories
+        ->filter(fn ($subcategory) => (int) $subcategory->category_id === (int) $category->id)
+        ->filter(fn ($subcategory) => \App\Support\CatalogueAssignment::showInMenu($category->name, $subcategory->name));
 @endphp
 
 @section('content')

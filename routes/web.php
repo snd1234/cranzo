@@ -169,6 +169,7 @@ Route::prefix('system-auth')->group(function () {
         Route::get('/messages', [ShopDeskController::class, 'contacts'])->name('messages.index');
         Route::put('/messages/{message}', [ShopDeskController::class, 'updateContact'])->name('messages.update');
         Route::get('/reviews', [ShopDeskController::class, 'reviews'])->name('reviews.index');
+        Route::post('/reviews/{review}', [ShopDeskController::class, 'updateReview'])->name('reviews.update');
         Route::post('/reviews/{review}/status', [ShopDeskController::class, 'reviewStatus'])->name('reviews.status');
     });
 
@@ -190,9 +191,6 @@ Route::prefix('system-auth')->group(function () {
         Route::put('/cms-pages/{page}', [CmsPageController::class, 'update'])->name('cms.update');
         Route::post('/cms-pages/{page}/status', [CmsPageController::class, 'status'])->name('cms.status');
         Route::delete('/cms-pages/{page}', [CmsPageController::class, 'destroy'])->name('cms.destroy');
-
-        Route::get('/gst', [ShopDeskController::class, 'gst'])->name('gst.index');
-        Route::put('/gst', [ShopDeskController::class, 'updateGst'])->name('gst.update');
 
         Route::get('/faqs', [FaqController::class, 'index'])->name('faqs.index');
         Route::get('/faqs/create', [FaqController::class, 'create'])->name('faqs.create');

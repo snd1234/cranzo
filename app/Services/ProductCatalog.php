@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\HtmlCleaner;
 use App\Support\Slugger;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -20,17 +21,19 @@ class ProductCatalog
                 $now = now();
                 $productId = DB::table('product')->insertGetId([
                     'category_id' => $input['category_id'],
-                    'sub_category_id' => $input['sub_category_id'],
+                    'sub_category_id' => $input['sub_category_id'] ?: null,
                     'ternary_category_id' => $input['ternary_category_id'] ?: null,
                     'product_title' => $input['product_title'],
                     'slug' => $slug,
                     'description' => $this->cleanHtml($input['description'] ?? ''),
                     'product_highlights' => $this->cleanHtml($input['product_highlights'] ?? ''),
+                    'product_information' => $this->optionalHtml($input['product_information'] ?? ''),
                     'sku_id' => $input['sku_id'],
                     'actual_price' => $input['actual_price'],
                     'discounted_price' => $input['discounted_price'],
                     'discount_rate' => $this->discountRate($input['actual_price'], $input['discounted_price']),
                     'gst_rate' => ($input['gst_rate'] ?? '') === '' ? null : $input['gst_rate'],
+                    'hsn_number' => $this->blank($input['hsn_number'] ?? null),
                     'length' => $input['length'] ?: null,
                     'width' => $input['width'] ?: null,
                     'height' => $input['height'] ?: null,
@@ -87,17 +90,19 @@ class ProductCatalog
 
                 DB::table('product')->where('id', $productId)->update([
                     'category_id' => $input['category_id'],
-                    'sub_category_id' => $input['sub_category_id'],
+                    'sub_category_id' => $input['sub_category_id'] ?: null,
                     'ternary_category_id' => $input['ternary_category_id'] ?: null,
                     'product_title' => $input['product_title'],
                     'slug' => $slug,
                     'description' => $this->cleanHtml($input['description'] ?? ''),
                     'product_highlights' => $this->cleanHtml($input['product_highlights'] ?? ''),
+                    'product_information' => $this->optionalHtml($input['product_information'] ?? ''),
                     'sku_id' => $input['sku_id'],
                     'actual_price' => $input['actual_price'],
                     'discounted_price' => $input['discounted_price'],
                     'discount_rate' => $this->discountRate($input['actual_price'], $input['discounted_price']),
                     'gst_rate' => ($input['gst_rate'] ?? '') === '' ? null : $input['gst_rate'],
+                    'hsn_number' => $this->blank($input['hsn_number'] ?? null),
                     'length' => $input['length'] ?: null,
                     'width' => $input['width'] ?: null,
                     'height' => $input['height'] ?: null,
@@ -177,6 +182,13 @@ class ProductCatalog
         return Slugger::unique('product', $source, $ignoreId, 'product-'.($ignoreId ?: time()));
     }
 
+    private function blank(mixed $value): ?string
+    {
+        $value = trim((string) $value);
+
+        return $value === '' ? null : $value;
+    }
+
     private function discountRate(float|string $regular, float|string $selling): string
     {
         $regular = (float) $regular;
@@ -188,13 +200,16 @@ class ProductCatalog
         return number_format((($regular - $selling) / $regular) * 100, 2, '.', '');
     }
 
+    private function optionalHtml(string $html): ?string
+    {
+        $html = $this->cleanHtml($html);
+
+        return $html === '' ? null : $html;
+    }
+
     private function cleanHtml(string $html): string
     {
-        $html = preg_replace('#<(script|style)\b[^>]*>.*?</\1>#is', '', $html) ?? '';
-        $html = strip_tags($html, '<p><br><ul><ol><li><strong><em><h2><h3>');
-        $html = preg_replace('/<(\/?)\s*(p|br|ul|ol|li|strong|em|h2|h3)\b[^>]*>/i', '<$1$2>', $html) ?? '';
-
-        return trim($html);
+        return HtmlCleaner::clean($html);
     }
 
     private function storeImages(int $productId, int $detailId, array $files, array &$stored): void

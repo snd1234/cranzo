@@ -30,6 +30,8 @@
                             <dt class="col-sm-4">Product ID</dt><dd class="col-sm-8">{{ $product->id }}</dd>
                             <dt class="col-sm-4">Slug</dt><dd class="col-sm-8">{{ $product->slug ?: '—' }}</dd>
                             <dt class="col-sm-4">SKU</dt><dd class="col-sm-8">{{ $product->sku_id }}</dd>
+                            <dt class="col-sm-4">GST %</dt><dd class="col-sm-8">{{ $product->gst_rate !== null && $product->gst_rate !== '' ? rtrim(rtrim(number_format((float) $product->gst_rate, 2, '.', ''), '0'), '.').'%' : '—' }}</dd>
+                            <dt class="col-sm-4">HSN number</dt><dd class="col-sm-8">{{ $product->hsn_number ?: '—' }}</dd>
                             <dt class="col-sm-4">Category</dt><dd class="col-sm-8">{{ $categories->firstWhere('id', $product->category_id)?->name ?? '—' }}</dd>
                             <dt class="col-sm-4">Subcategory</dt><dd class="col-sm-8">{{ $subcategories->firstWhere('id', $product->sub_category_id)?->name ?? '—' }}</dd>
                             <dt class="col-sm-4">Ternary category</dt><dd class="col-sm-8">{{ $ternaryCategories->firstWhere('ternary_id', $product->ternary_category_id)?->ternary_title ?? '—' }}</dd>
@@ -47,6 +49,10 @@
                             <dt class="col-sm-4">Meta description</dt><dd class="col-sm-8">{{ $product->meta_description ?: '—' }}</dd>
                         </dl>
                     </div>
+                </div>
+                <div class="card shadow-sm mt-4">
+                    <div class="card-header">Product information</div>
+                    <div class="card-body">{!! $product->product_information ?: '<p class="text-muted mb-0">No product information.</p>' !!}</div>
                 </div>
                 <div class="card shadow-sm mt-4">
                     <div class="card-header">Highlights</div>

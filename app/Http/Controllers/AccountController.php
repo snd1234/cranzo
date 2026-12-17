@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\Inventory;
+use App\Support\CataloguePath;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -119,6 +120,18 @@ class AccountController extends BaseController
     {
         $row = $this->ownOrder($order);
         $details = DB::table('order_details')->where('order_id', $row->id)->get();
+        $productIds = $details->pluck('product_id')->map(fn ($id) => (int) $id)->unique()->values();
+        $images = Schema::hasTable('product_images')
+            ? DB::table('product_images')->whereIn('product_id', $productIds)->orderBy('image_id')->get()->groupBy('product_id')
+            : collect();
+        $products = DB::table('product')->whereIn('id', $productIds)->get(['id', 'slug', 'status'])->keyBy('id');
+        foreach ($details as $line) {
+            $line->image_url = $this->orderLineImage($line, $images->get((int) $line->product_id, collect()));
+            $product = $products->get((int) $line->product_id);
+            $line->product_url = $product && (int) $product->status === 1 && $product->slug
+                ? CataloguePath::product($product)
+                : null;
+        }
         $address = DB::table('address')->where('id', $row->address_id)->where('user_id', Auth::id())->first();
         $state = $address ? DB::table('state')->where('id', $address->state_id)->value('state_name') : null;
 
@@ -203,6 +216,23 @@ class AccountController extends BaseController
         session(['shop_cart' => $cart]);
 
         return redirect()->route('cart.index')->with('success', 'Available items from that order are in your cart.');
+    }
+
+    private function orderLineImage(object $line, $candidates): ?string
+    {
+        $stored = ! empty($line->image) && $line->image !== 'no-image.jpg' ? basename((string) $line->image) : null;
+        if ($stored && is_file(public_path('uploads/products/'.$stored))) {
+            return asset('uploads/products/'.$stored);
+        }
+
+        foreach ($candidates as $image) {
+            $file = $image->image ?: ($image->thumbnail ?? null);
+            if ($file && is_file(public_path('uploads/products/'.$file))) {
+                return asset('uploads/products/'.$file);
+            }
+        }
+
+        return null;
     }
 
     private function ownOrder(int $id): object

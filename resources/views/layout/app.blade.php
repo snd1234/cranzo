@@ -27,8 +27,9 @@
 </head>
 <body class="bg-stone-100 text-slate-900">
     @php
-        $carMenu = $headerCategories->first(fn ($category) => stripos($category->name, 'car access') !== false);
-        $bikeMenu = $headerCategories->first(fn ($category) => stripos($category->name, 'bike access') !== false);
+        $carMenu = $headerCategories->first(fn ($category) => \App\Support\CatalogueAssignment::kind($category->name) === 'car');
+        $bikeMenu = $headerCategories->first(fn ($category) => \App\Support\CatalogueAssignment::kind($category->name) === 'bike');
+        $carRanges = $carMenu ? \App\Support\CatalogueAssignment::visibleSubcategories($carMenu) : collect();
         $navCategories = $headerCategories->reject(fn ($category) => in_array($category->id, array_filter([$carMenu->id ?? null, $bikeMenu->id ?? null]), true))->take(4);
     @endphp
     <div class="site-bar text-xs sm:text-sm">
@@ -65,7 +66,7 @@
                     <span class="hidden sm:inline">Cart</span>
                     <span class="absolute -top-2 -right-3 bg-[var(--shop-gold)] text-[var(--shop-ink)] text-[10px] font-semibold rounded-full min-w-5 h-5 px-1 inline-flex items-center justify-center">{{ $cartCount }}</span>
                 </a>
-                <button type="button" class="lg:hidden" aria-expanded="false" aria-controls="mobile-menu" onclick="const menu=document.getElementById('mobile-menu'); menu.classList.toggle('hidden'); this.setAttribute('aria-expanded', menu.classList.contains('hidden') ? 'false' : 'true');" aria-label="Open menu">
+                <button type="button" class="md:hidden" aria-expanded="false" aria-controls="mobile-menu" onclick="const menu=document.getElementById('mobile-menu'); menu.classList.toggle('hidden'); this.setAttribute('aria-expanded', menu.classList.contains('hidden') ? 'false' : 'true');" aria-label="Open menu">
                     <i class="fa-solid fa-bars text-xl"></i>
                 </button>
             </div>
@@ -76,61 +77,79 @@
                 <i class="fa-solid fa-magnifying-glass"></i>
             </button>
         </form>
-        <nav class="site-nav hidden lg:block">
-            <ul class="max-w-7xl mx-auto px-4 flex items-center gap-8 text-sm">
+        <nav class="site-nav hidden md:block" aria-label="Shop categories">
+            <ul class="max-w-7xl mx-auto px-4 flex items-center justify-start gap-1 text-sm">
                 @if($carMenu)
-                    <li class="relative group py-3">
-                        <a href="{{ \App\Support\CataloguePath::category($carMenu) }}" class="inline-flex items-center gap-1">Car Accessories <i class="fa-solid fa-chevron-down text-[10px]"></i></a>
+                    <li class="relative group">
+                        <a href="{{ \App\Support\CataloguePath::category($carMenu) }}" class="nav-main">
+                            <i class="fa-solid fa-car" aria-hidden="true"></i>
+                            Car Accessories
+                            <i class="fa-solid fa-chevron-down text-[10px]" aria-hidden="true"></i>
+                        </a>
                         <div class="nav-drop absolute left-0 top-full z-40">
-                            <p class="nav-drop-title">{{ $carMenu->name }}</p>
-                            <div class="nav-drop-grid">
-                                @forelse($carMenu->subcategories as $subcategory)
-                                    <a href="{{ \App\Support\CataloguePath::subcategory($subcategory) }}">{{ $subcategory->name }}</a>
-                                @empty
-                                    <a href="{{ \App\Support\CataloguePath::category($carMenu) }}">View all</a>
-                                @endforelse
-                            </div>
+                            <a href="{{ \App\Support\CataloguePath::category($carMenu) }}">All car accessories</a>
+                            @foreach($carRanges->sortBy(fn ($subcategory) => strtolower($subcategory->name) === 'interior' ? 0 : 1) as $subcategory)
+                                <a href="{{ \App\Support\CataloguePath::subcategory($subcategory) }}">
+                                    <i class="fa-solid {{ strtolower($subcategory->name) === 'exterior' ? 'fa-sun' : 'fa-chair' }}" aria-hidden="true"></i>
+                                    {{ $subcategory->name }}
+                                </a>
+                            @endforeach
                         </div>
                     </li>
                 @endif
                 @if($bikeMenu)
-                    <li class="relative group py-3">
-                        <a href="{{ \App\Support\CataloguePath::category($bikeMenu) }}" class="inline-flex items-center gap-1">Bike Accessories <i class="fa-solid fa-chevron-down text-[10px]"></i></a>
-                        <div class="nav-drop absolute left-0 top-full z-40">
-                            <p class="nav-drop-title">{{ $bikeMenu->name }}</p>
-                            <div class="nav-drop-grid">
-                                @forelse($bikeMenu->subcategories as $subcategory)
-                                    <a href="{{ \App\Support\CataloguePath::subcategory($subcategory) }}">{{ $subcategory->name }}</a>
-                                @empty
-                                    <a href="{{ \App\Support\CataloguePath::category($bikeMenu) }}">View all</a>
-                                @endforelse
-                            </div>
-                        </div>
+                    <li>
+                        <a href="{{ \App\Support\CataloguePath::category($bikeMenu) }}" class="nav-main">
+                            <i class="fa-solid fa-motorcycle" aria-hidden="true"></i>
+                            Bike Accessories
+                        </a>
                     </li>
                 @endif
                 @foreach($navCategories as $category)
-                    <li class="py-3"><a href="{{ \App\Support\CataloguePath::category($category) }}">{{ $category->name }}</a></li>
+                    <li><a href="{{ \App\Support\CataloguePath::category($category) }}" class="nav-main">{{ $category->name }}</a></li>
                 @endforeach
+                <li class="ml-auto">
+                    <a href="{{ url('/about-us') }}" class="nav-main">
+                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                        About Us
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url('/contact-us') }}" class="nav-main">
+                        <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                        Contact Us
+                    </a>
+                </li>
+                <li class="nav-social" aria-label="Social media">
+                    <a href="https://www.facebook.com/CRANZO/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i></a>
+                    <a href="https://www.linkedin.com/company/cranzo/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in" aria-hidden="true"></i></a>
+                    <a href="https://twitter.com/@CRANZOIndia" target="_blank" rel="noopener noreferrer" aria-label="Twitter"><i class="fa-brands fa-x-twitter" aria-hidden="true"></i></a>
+                </li>
             </ul>
         </nav>
-        <div id="mobile-menu" class="site-nav hidden lg:hidden px-4 py-4 space-y-3 text-sm max-h-[70vh] overflow-y-auto">
-            <a class="block" href="{{ url('/products') }}">All products</a>
-            <a class="block" href="{{ url('/cart') }}">Cart ({{ $cartCount }})</a>
-            <a class="block" href="{{ route('wishlist.index') }}">Wishlist ({{ $wishlistCount }})</a>
-            <a class="block" href="{{ auth()->check() ? route('account.dashboard') : route('customer.login') }}">My Account</a>
-            <a class="block" href="{{ url('/contact-us') }}">Contact</a>
+        <div id="mobile-menu" class="site-nav hidden md:hidden px-4 py-4 space-y-3 text-sm max-h-[70vh] overflow-y-auto">
             @if($carMenu)
-                <a class="block font-semibold" href="{{ \App\Support\CataloguePath::category($carMenu) }}">Car Accessories</a>
-                @foreach($carMenu->subcategories as $subcategory)
-                    <a class="site-sub block pl-3" href="{{ \App\Support\CataloguePath::subcategory($subcategory) }}">{{ $subcategory->name }}</a>
+                <a class="nav-mobile" href="{{ \App\Support\CataloguePath::category($carMenu) }}"><i class="fa-solid fa-car" aria-hidden="true"></i> Car Accessories</a>
+                @foreach($carRanges->sortBy(fn ($subcategory) => strtolower($subcategory->name) === 'interior' ? 0 : 1) as $subcategory)
+                    <a class="site-sub block pl-8" href="{{ \App\Support\CataloguePath::subcategory($subcategory) }}">{{ $subcategory->name }}</a>
                 @endforeach
             @endif
             @if($bikeMenu)
-                <a class="block font-semibold" href="{{ \App\Support\CataloguePath::category($bikeMenu) }}">Bike Accessories</a>
-                @foreach($bikeMenu->subcategories as $subcategory)
-                    <a class="site-sub block pl-3" href="{{ \App\Support\CataloguePath::subcategory($subcategory) }}">{{ $subcategory->name }}</a>
-                @endforeach
+                <a class="nav-mobile" href="{{ \App\Support\CataloguePath::category($bikeMenu) }}"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i> Bike Accessories</a>
             @endif
+            <div class="flex justify-end items-center gap-4 pt-2">
+                <a class="nav-mobile" href="{{ url('/about-us') }}"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> About Us</a>
+                <a class="nav-mobile" href="{{ url('/contact-us') }}"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Contact Us</a>
+                <span class="nav-social">
+                    <a href="https://www.facebook.com/CRANZO/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i></a>
+                    <a href="https://www.linkedin.com/company/cranzo/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in" aria-hidden="true"></i></a>
+                    <a href="https://twitter.com/@CRANZOIndia" target="_blank" rel="noopener noreferrer" aria-label="Twitter"><i class="fa-brands fa-x-twitter" aria-hidden="true"></i></a>
+                </span>
+            </div>
+            <a class="block pt-2" href="{{ url('/products') }}">All products</a>
+            <a class="block" href="{{ url('/cart') }}">Cart ({{ $cartCount }})</a>
+            <a class="block" href="{{ route('wishlist.index') }}">Wishlist ({{ $wishlistCount }})</a>
+            <a class="block" href="{{ auth()->check() ? route('account.dashboard') : route('customer.login') }}">My Account</a>
         </div>
     </header>
 
@@ -140,8 +159,8 @@
         <div class="max-w-7xl mx-auto px-4 py-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
             <div>
                 <img src="{{ asset('front/images/cranzo-logo.jpg') }}" alt="Cranzo" class="h-16 w-16 rounded-lg mb-4">
-                <h2 class="mb-3">About the store</h2>
-                <p>Cranzo supplies car covers, floor mats, seat covers, bike covers, and everyday automotive accessories.</p>
+                <h2 class="mb-3">About Cranzo</h2>
+                <p>Cranzo, a brand of Monit Enterprises, offers car and bike accessories across India. Your vehicle, our priority.</p>
             </div>
             <div>
                 <h2 class="mb-4">Customer Support</h2>
@@ -177,7 +196,7 @@
                 </form>
             </div>
         </div>
-        <p class="site-legal">cranzo.in, {{ date('Y') }}. All rights reserved.</p>
+        <p class="site-legal"><a href="https://cranzo.co.in/">www.cranzo.co.in</a>, {{ date('Y') }}. All rights reserved.</p>
     </footer>
     <script src="{{ asset('front/js/shop.js') }}"></script>
     <script>

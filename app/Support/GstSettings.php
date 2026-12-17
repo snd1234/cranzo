@@ -70,7 +70,7 @@ class GstSettings
             return ['amount' => 0.0, 'label' => 'GST not configured', 'included' => false];
         }
 
-        if (self::included()) {
+        if (self::included() || ($productRate !== null && $productRate !== '')) {
             return [
                 'amount' => round($taxable * $rate / (100 + $rate), 2),
                 'label' => self::label($rate, $shipState, $business).' included',
@@ -91,8 +91,8 @@ class GstSettings
             return null;
         }
         $shown = self::formatRate($rate);
-        if ($productRate !== null && $productRate !== '' && ! self::applies()) {
-            return 'GST '.$shown.'% is added at checkout.';
+        if ($productRate !== null && $productRate !== '') {
+            return 'Price includes GST '.$shown.'%.';
         }
         if (self::included()) {
             return 'Price includes GST '.$shown.'%.';

@@ -338,13 +338,42 @@ class HomeController extends BaseController
         $category = DB::table('category')->where('id', $product->category_id)->where('status', 1)->first();
         $subcategory = DB::table('sub_category')->where('id', $product->sub_category_id)->where('status', 1)->first();
         $stock = (int) DB::table('product_details')->where('product_id', $product->id)->sum('product_quantity');
-        $reviews = DB::table('reviews')->where('product_id', $product->id)->where('status', 1)->orderByDesc('created_date')->get();
+        $reviewStats = DB::table('reviews')
+            ->where('product_id', $product->id)
+            ->where('status', 1)
+            ->selectRaw('count(*) as review_count, avg(rating) as review_average')
+            ->first();
+        $reviewCount = (int) ($reviewStats->review_count ?? 0);
+        $reviewAverage = $reviewCount > 0 ? round((float) $reviewStats->review_average, 1) : null;
+        $reviews = DB::table('reviews')
+            ->leftJoin('users', 'users.id', '=', 'reviews.user_id')
+            ->where('reviews.product_id', $product->id)
+            ->where('reviews.status', 1)
+            ->orderByDesc('reviews.created_date')
+            ->limit(20)
+            ->get([
+                'reviews.review_id',
+                'reviews.rating',
+                'reviews.review_title',
+                'reviews.comments',
+                'reviews.image',
+                'reviews.created_date',
+                'users.first_name',
+                'users.last_name',
+                'users.username',
+            ]);
+        $ownReview = auth()->check()
+            ? DB::table('reviews')->where('product_id', $product->id)->where('user_id', auth()->id())->first()
+            : null;
+        $canReview = auth()->check()
+            && ! $ownReview
+            && ReviewController::purchased((int) $product->id, (int) auth()->id());
         $recentIds = collect(session('shop_recent', []))->prepend($product->id)->unique()->take(8)->values()->all();
         session(['shop_recent' => $recentIds]);
         $recent = DB::table('product')->whereIn('id', $recentIds)->where('id', '!=', $product->id)->where('status', 1)->limit(4)->get();
         $this->attachProductImages($recent);
 
-        return view('product_detail', compact('product', 'productImages', 'related', 'stock', 'reviews', 'recent', 'category', 'subcategory'));
+        return view('product_detail', compact('product', 'productImages', 'related', 'stock', 'reviews', 'reviewCount', 'reviewAverage', 'ownReview', 'canReview', 'recent', 'category', 'subcategory'));
     }
 
     public function ourSolutionDetail($slug)

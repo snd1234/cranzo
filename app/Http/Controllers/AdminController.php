@@ -7,6 +7,7 @@ use App\Models\{Admin, Category, SubCategory, Product};
 use App\Models\Admin as AdminAccount;
 use App\Services\LoginTracker;
 use App\Services\ProductCatalog;
+use App\Support\CatalogueAssignment;
 use App\Support\CataloguePath;
 use App\Support\Slugger;
 use Illuminate\Http\Request;
@@ -309,13 +310,40 @@ class AdminController extends BaseController
         * created at: 2026-03-29
         */
 
-    public function productList()
+    public function productList(Request $request)
     {
-        $products = Product::with('Category:id,name')->with('SubCategory:id,name')->orderBy('id', 'DESC')->get()->toArray();
-        $subcategories = SubCategory::with('Category')->orderBy('id', 'desc')->get()->toArray();
-        return view('admin.product', compact('products', 'subcategories'));
-    
-        // to be implemented
+        $categories = Category::where('status', 1)->orderBy('name')->get(['id', 'name']);
+        $subcategoryOptions = SubCategory::where('status', 1)
+            ->orderBy('name')
+            ->get(['id', 'category_id', 'name'])
+            ->filter(function ($subcategory) use ($categories) {
+                $category = $categories->firstWhere('id', $subcategory->category_id);
+
+                return $category && CatalogueAssignment::showInMenu($category->name, $subcategory->name);
+            })
+            ->values();
+
+        $categoryId = (int) $request->input('category_id');
+        if (! $categories->contains('id', $categoryId)) {
+            $categoryId = 0;
+        }
+
+        $subcategoryId = (int) $request->input('sub_category_id');
+        $subcategory = $subcategoryOptions->firstWhere('id', $subcategoryId);
+        $selectedCategory = $categories->firstWhere('id', $categoryId);
+        $bikeSelected = $selectedCategory && CatalogueAssignment::kind($selectedCategory->name) === 'bike';
+        if (! $subcategory || $bikeSelected || ($categoryId && (int) $subcategory->category_id !== $categoryId)) {
+            $subcategoryId = 0;
+        }
+
+        $products = Product::with('Category:id,name', 'SubCategory:id,name')
+            ->when($categoryId, fn ($query) => $query->where('category_id', $categoryId))
+            ->when($subcategoryId, fn ($query) => $query->where('sub_category_id', $subcategoryId))
+            ->orderByDesc('id')
+            ->get()
+            ->toArray();
+
+        return view('admin.product', compact('products', 'categories', 'subcategoryOptions', 'categoryId', 'subcategoryId'));
     }
     
     public function addProduct(Request $request, ProductCatalog $catalog)
@@ -385,6 +413,10 @@ class AdminController extends BaseController
             'product' => $product,
             'categories' => Category::orderBy('name')->get(),
             'subcategories' => DB::table('sub_category')->orderBy('name')->get(['id', 'category_id', 'name']),
+            'currentSubcategory' => $product && $product->sub_category_id
+                ? (DB::table('sub_category')->where('id', $product->sub_category_id)->first(['id', 'category_id', 'name'])
+                    ?? (object) ['id' => $product->sub_category_id, 'category_id' => $product->category_id, 'name' => null])
+                : null,
             'ternaryCategories' => DB::table('ternary_category')->orderBy('ternary_title')->get(['ternary_id', 'ternary_title', 'sub_category_id', 'category_id']),
             'colors' => DB::table('colors')->where('color_status', 1)->orderBy('color_title')->get(),
             'details' => $product
