@@ -51,6 +51,27 @@ class Notifier
         ];
     }
 
+    public function passwordReset(User $user, string $token): bool
+    {
+        $name = trim($user->first_name.' '.$user->last_name) ?: 'there';
+        $url = url(route('password.reset', [
+            'token' => $token,
+            'email' => $user->getEmailForPasswordReset(),
+        ], false));
+        $minutes = (int) config('auth.passwords.users.expire', 60);
+
+        return $this->html(
+            $user->email,
+            'Reset your Cranzo password',
+            view('mail.password_reset', [
+                'name' => $name,
+                'email' => $user->email,
+                'resetUrl' => $url,
+                'minutes' => $minutes,
+            ])->render()
+        );
+    }
+
     public function userCreated(User $user): bool
     {
         $name = trim($user->first_name.' '.$user->last_name) ?: 'there';

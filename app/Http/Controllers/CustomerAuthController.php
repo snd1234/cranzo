@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class CustomerAuthController extends BaseController
 {
@@ -150,7 +151,16 @@ class CustomerAuthController extends BaseController
     public function sendReset(Request $request)
     {
         $request->validate(['email' => ['required', 'email']]);
-        Password::sendResetLink($request->only('email'));
+
+        try {
+            Password::sendResetLink($request->only('email'));
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+
+            return back()->withInput()->withErrors([
+                'email' => 'The reset email could not be sent right now. Please try again later.',
+            ]);
+        }
 
         return back()->with('success', 'If that email has an account, a reset link has been sent.');
     }

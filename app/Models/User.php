@@ -18,6 +18,11 @@ class User extends Authenticatable implements MustVerifyEmail
         app(\App\Services\Notifier::class)->userCreated($this);
     }
 
+    public function sendPasswordResetNotification($token): void
+    {
+        app(\App\Services\Notifier::class)->passwordReset($this, $token);
+    }
+
     protected $fillable = [
         'username',
         'email',

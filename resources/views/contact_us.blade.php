@@ -64,9 +64,6 @@
                         <label class="checkout-field">Subject
                             <span class="checkout-input"><i class="fa-regular fa-comment" aria-hidden="true"></i><input name="subject" value="{{ old('subject') }}" maxlength="255" placeholder="What is this about?"></span>
                         </label>
-                        <label class="checkout-field sm:col-span-2">Order ID <span class="text-stone-500 font-normal">(optional)</span>
-                            <span class="checkout-input"><i class="fa-solid fa-receipt" aria-hidden="true"></i><input name="order_number" value="{{ old('order_number') }}" maxlength="40" placeholder="If this is about an existing order"></span>
-                        </label>
                         <label class="checkout-field sm:col-span-2">Message
                             <span class="checkout-input checkout-input-area"><i class="fa-regular fa-message" aria-hidden="true"></i><textarea name="message" required maxlength="2000" placeholder="Tell us about the product or your order">{{ old('message') }}</textarea></span>
                         </label>

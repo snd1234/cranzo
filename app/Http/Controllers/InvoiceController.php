@@ -106,7 +106,7 @@ class InvoiceController extends BaseController
         $pdf = InvoicePdf::make([
             'seller_name' => 'cranzo.co.in',
             'seller_lines' => [
-                'D 1089 J J colony Shiv Vihar',
+                'D 1089 Shiv Vihar',
                 'Hastsal, Uttam Nagar',
                 'New Delhi, Delhi, 110059, India',
             ],
@@ -117,7 +117,7 @@ class InvoiceController extends BaseController
             'invoice_date' => $date,
             'billing' => $addressLines,
             'shipping' => [
-                'D 1089 J J colony Shiv Vihar',
+                'D 1089 Shiv Vihar',
                 'Hastsal, Uttam Nagar',
                 'New Delhi, Delhi, 110059, India',
             ],
